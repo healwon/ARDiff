@@ -101,6 +101,10 @@ body.rawmode #chips,body.rawmode #ins,body.rawmode #svw,body.rawmode #bar,body.r
 body.rawmode .rawtests{display:block}body.rawmode .lite pre.raw{max-height:70vh}
 .ln-del{background:var(--del)}.ln-add{background:var(--add)}
 /* evaluation tasks (eval.html) */
+.timeup{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
+.timeup .box{max-width:420px;padding:24px 28px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--fg);font-size:15px;line-height:1.6;text-align:center}
+.timeup button{margin-top:16px;font:inherit;font-weight:600;padding:7px 22px;border-radius:6px;border:1px solid var(--flow);background:var(--flowsoft);color:var(--fg);cursor:pointer}
+.task .timedout{color:var(--neq);font-size:13px;margin:6px 0}
 .start{max-width:720px;margin:40px auto;padding:24px 28px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);font-size:14.5px;line-height:1.6}
 .start h2{margin:0 0 10px;font-size:20px}.start p,.start ul{margin:8px 0}.start li{margin:2px 0}
 .start details.about{margin:12px 0;border:1px solid var(--rule);border-radius:6px;padding:6px 12px}.start details.about summary{cursor:pointer;font-weight:600}.start details.about .hd,.start details.about[open] .sh{display:none}.start details.about[open] .hd{display:inline}.start details.about h3{font-size:14.5px;margin:12px 0 4px}
@@ -258,6 +262,9 @@ var KO = {
   "old version (fixed)": "기존 버전 (수정 불가)", "new version (edit this)": "새 버전 (여기를 수정)", "◀ prev": "◀ 이전", "next ▶": "다음 ▶",
   "finish": "완료", "restart": "처음부터", "click again to restart": "한 번 더 누르면 처음부터", "see and submit your results": "결과를 보고 제출", "start over for a new participant": "새 참가자를 위해 처음부터",
   "visualization": "시각화", "raw output": "raw output", "line diff": "line diff", "yes": "예", "no": "아니요",
+  "Time is up for this task; the code can no longer be changed.": "이 과제는 시간이 끝나 더 이상 코드를 고칠 수 없습니다.",
+  "TIMEUP": "제한시간이 종료되었습니다.", "TIMEUP_LAST": "제한시간이 종료되었습니다.",
+  "go to the next task": "다음 문제로", "see the results": "결과 보기", "no (time up)": "아니요 (시간 종료)",
   "Results": "결과", "participant ID": "참가자 ID", "active time": "활동 시간", "solved at": "해결 시점", "edits": "수정 횟수", "view": "화면",
   "Submit as a GitHub issue": "GitHub 이슈로 제출", "download JSON": "JSON 다운로드", "back to the tasks": "과제로 돌아가기",
   "RESULTS_INTRO": "수고하셨습니다! 과제별 결과입니다. 받은 참가자 ID가 있으면 입력한 뒤, GitHub 이슈로 제출하거나 JSON 파일로 저장하세요. <b>이슈는 공개됩니다.</b> GitHub에 로그인되어 있어야 하며, 새 탭에 내용이 모두 채워진 이슈 페이지가 열리면 <b>Submit new issue</b>만 누르면 됩니다.",
@@ -308,7 +315,7 @@ var KO_START = '<h2>Regression Repair Tasks</h2>' +
   '<p>시각화가 없는 과제는 코드에 표시된 line diff와 체크리스트만 나옵니다.</p></details>' +
   '<button type="button" id="startbtn">시작</button>';
 // English text in, the current language out; {0}, {1}, … are filled with the remaining arguments
-var EN = {"TUT_NOTE_VIZ": "Tutorial: this task shows the <b>visualization</b> of how old and new differ. Some of the real tasks look like this.",
+var EN = {"TIMEUP": "Time is up.", "TIMEUP_LAST": "Time is up.","TUT_NOTE_VIZ": "Tutorial: this task shows the <b>visualization</b> of how old and new differ. Some of the real tasks look like this.",
           "TUT_NOTE_RAW": "Tutorial: this task shows no visualization, only the <b>line diff</b> marked in the code. The other real tasks look like this.",
           "TUTORIAL_NOTE": "The first two tasks, marked <b>T1</b> and <b>T2</b>, are short tutorials of the same kind: one with the visualization and one with only the line diff. They are not counted.",
           "SURVEY_NOTE": "There are a few short questions before the tasks and after them."};
@@ -346,7 +353,8 @@ function mk(id) {
     return cm;
   }
   ta.style.width = "100%"; ta.style.minHeight = "220px"; ta.style.fontFamily = "var(--mono)"; ta.addEventListener("input", schedule);
-  return {getValue: function () { return ta.value; }, setValue: function (v) { ta.value = v; schedule(); }, addLineClass: function () {}, removeLineClass: function () {}};
+  return {getValue: function () { return ta.value; }, setValue: function (v) { ta.value = v; schedule(); }, addLineClass: function () {}, removeLineClass: function () {},
+          setOption: function (k, v) { if (k === "readOnly") ta.readOnly = !!v; }};
 }
 function schedule() { clearTimeout(timer); timer = setTimeout(update, 300); }
 
@@ -476,8 +484,10 @@ function renderTask() {
     if (solved && T.solvedMs === null) T.solvedMs = T.ms;
     T.solved = solved; msave(L);
   }
+  var up = !isTut(ex.name) && !!mtask(mlog(), ex.name).timedOut;
   box.innerHTML = "<div class='th'><b>" + esc(ttitle(t)) + "</b>" + (solved ? "<span class='chip eq'>" + tr("solved") + "</span>" : "") +
-    "<button type='button' id='reset'>" + tr("reset to the given new version") + "</button></div>" +
+    "<button type='button' id='reset'" + (up ? " disabled" : "") + ">" + tr("reset to the given new version") + "</button></div>" +
+    (up ? "<p class='timedout'>" + tr("Time is up for this task; the code can no longer be changed.") + "</p>" : "") +
     // the goal: before (with examples) / change / constraints, one per line
     (isTut(ex.name) ? "<p class='tutnote'>" + tr(vizFor(ex.name) ? "TUT_NOTE_VIZ" : "TUT_NOTE_RAW") + "</p>" : "") +
     tgoal(t).split("\n").map(function (l) { var m = /^([^:]{1,15}):\s*(.*)$/.exec(l); var bold = function (x) { return esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }; return "<p>" + (m ? "<b>" + esc(m[1]) + ":</b> " + bold(m[2]) : bold(l)) + "</p>"; }).join("") +
@@ -988,10 +998,37 @@ function mtask(L, name) {
 function mtick() {
   var now = Date.now(), counting = meas.cur !== null && meas.since !== null && meas.vis &&
     !document.body.classList.contains("starting") && !document.body.classList.contains("finished");
-  if (counting) { var L = mlog(); mtask(L, meas.cur).ms += now - meas.since; msave(L); }
+  if (counting) { var L = mlog(), T = mtask(L, meas.cur); if (!T.timedOut) { T.ms += now - meas.since; msave(L); } }      // a task whose time is up counts no more
   meas.since = now; meas.vis = !document.hidden;
 }
 if (EVAL) { setInterval(mtick, 5000); document.addEventListener("visibilitychange", mtick); window.addEventListener("pagehide", mtick); }
+// each task (not the tutorials) ends after 5 minutes of active time; the participant does not see a clock. Then the
+// code is locked and a dialog takes them to the next task. A task already solved within the time is not interrupted.
+var TASK_LIMIT_MS = 5 * 60 * 1000;
+function lockNew(on) { if (cmNew && cmNew.setOption) cmNew.setOption("readOnly", on ? "nocursor" : false); }
+function checkLimit() {
+  if (!EVAL || curEx === null || meas.cur === null || !EX[curEx]) return;
+  var name = EX[curEx].name, cls = document.body.classList;
+  if (isTut(name) || cls.contains("starting") || cls.contains("finished") || cls.contains("surveying") || $("timeup")) return;
+  var T = mtask(mlog(), name);
+  if (T.timedOut || T.solvedMs !== null) return;
+  var running = meas.since !== null && meas.vis && !document.hidden ? Date.now() - meas.since : 0;
+  if (T.ms + running < TASK_LIMIT_MS) return;
+  mtick();
+  var L = mlog(); T = mtask(L, name); T.timedOut = true; msave(L);
+  meas.cur = null;            // no more time counted for this task while the dialog is open
+  lockNew(true); renderTask();
+  var last = curEx === EX.length - 1;
+  document.body.insertAdjacentHTML("beforeend", "<div class='timeup' id='timeup' role='dialog' aria-modal='true'><div class='box'><p>" + tr(last ? "TIMEUP_LAST" : "TIMEUP") +
+    "</p><button type='button' id='timeupgo'>" + tr(last ? "see the results" : "go to the next task") + "</button></div></div>");
+  $("timeupgo").focus();
+  $("timeupgo").addEventListener("click", function () {
+    $("timeup").remove();
+    if (last) { showSurvey("post", showFinish); return; }
+    $("ex").value = curEx + 1; load(curEx + 1);
+  });
+}
+if (EVAL) setInterval(checkLimit, 1000);
 function fmtTime(ms) { if (ms === null || ms === undefined) return "–"; var t = Math.round(ms / 1000); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); }
 
 // ---------------------------------------------------------------- surveys (task page): before the tasks and after them
@@ -1045,7 +1082,7 @@ function resultsText(pid) {
   var L = mlog(), rows = EX.map(function (e) { var T = mtask(L, e.name), code = ""; try { code = localStorage.getItem("eval:" + e.name) || e.new; } catch (x) { code = e.new; } return {e: e, T: T, code: code}; });
   var head = "Participant: " + (pid || "(none)") + "\nFinished: " + new Date().toISOString() + "\nLanguage: " + LANG + "\n\n" +
     "| # | task | difficulty | view | active time | solved at | edits | solved at the end |\n|---|---|---|---|---|---|---|---|\n" +
-    rows.map(function (r, k) { return "| " + posLabel(k) + " | " + EVAL[r.e.name].title + " | " + (EVAL[r.e.name].difficulty || (isTut(r.e.name) ? "tutorial" : "")) + " | " + r.T.view + " | " + fmtTime(r.T.ms) + " | " + fmtTime(r.T.solvedMs) + " | " + r.T.edits + " | " + (r.T.solved ? "yes" : "no") + " |"; }).join("\n") + "\n";
+    rows.map(function (r, k) { return "| " + posLabel(k) + " | " + EVAL[r.e.name].title + " | " + (EVAL[r.e.name].difficulty || (isTut(r.e.name) ? "tutorial" : "")) + " | " + r.T.view + " | " + fmtTime(r.T.ms) + " | " + fmtTime(r.T.solvedMs) + " | " + r.T.edits + " | " + (r.T.solved ? "yes" : r.T.timedOut ? "no (time up)" : "no") + " |"; }).join("\n") + "\n";
   var code = rows.map(function (r) { return "\n<details><summary>final code: " + EVAL[r.e.name].title + "</summary>\n\n```java\n" + r.code.replace(/\n+$/, "") + "\n```\n</details>\n"; }).join("");
   return {head: head + surveyText(), code: code, rows: rows};
 }
@@ -1061,7 +1098,7 @@ function showFinish() {
     "and you only press <b>Submit new issue</b>.") + "</p>" +
     "<p><label>" + tr("participant ID") + " <input id='pid' size='16'></label></p>" +
     "<table><tr><th>#</th><th>" + tr("task") + "</th><th>" + tr("view") + "</th><th>" + tr("active time") + "</th><th>" + tr("solved at") + "</th><th>" + tr("edits") + "</th><th>" + tr("solved") + "</th></tr>" +
-    R.rows.map(function (r, k) { return "<tr><td>" + posLabel(k) + "</td><td>" + esc(ttitle(EVAL[r.e.name])) + "</td><td>" + tr(r.T.view) + "</td><td>" + fmtTime(r.T.ms) + "</td><td>" + fmtTime(r.T.solvedMs) + "</td><td>" + r.T.edits + "</td><td>" + (r.T.solved ? tr("yes") : tr("no")) + "</td></tr>"; }).join("") + "</table>" +
+    R.rows.map(function (r, k) { return "<tr><td>" + posLabel(k) + "</td><td>" + esc(ttitle(EVAL[r.e.name])) + "</td><td>" + tr(r.T.view) + "</td><td>" + fmtTime(r.T.ms) + "</td><td>" + fmtTime(r.T.solvedMs) + "</td><td>" + r.T.edits + "</td><td>" + (r.T.solved ? tr("yes") : r.T.timedOut ? tr("no (time up)") : tr("no")) + "</td></tr>"; }).join("") + "</table>" +
     "<div class='acts'><button type='button' class='primary' id='submitissue'>" + tr("Submit as a GitHub issue") + "</button><button type='button' id='dljson'>" + tr("download JSON") + "</button><button type='button' id='backtasks'>" + tr("back to the tasks") + "</button></div>" +
     "<p class='muted' id='finmsg'></p>";
   document.body.classList.add("finished"); box.hidden = false; window.scrollTo(0, 0);
@@ -1086,7 +1123,7 @@ function showFinish() {
     var data = {participant: pid || null, finished: now.toISOString(), lang: LANG, survey: sget(), order: EX.map(function (e) { return e.name; }),
       tasks: R.rows.map(function (r, k) {
         return {position: isTut(r.e.name) ? 0 : +posLabel(k), tutorial: isTut(r.e.name), difficulty: EVAL[r.e.name].difficulty || null, name: r.e.name, title: EVAL[r.e.name].title, view: r.T.view, activeMs: r.T.ms, solvedAtMs: r.T.solvedMs,
-                edits: r.T.edits, solved: r.T.solved, finalCode: r.code};
+                edits: r.T.edits, solved: r.T.solved, timedOut: !!r.T.timedOut, finalCode: r.code};
       })};
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
@@ -1117,6 +1154,7 @@ function load(i) {
     try { history.replaceState(null, "", location.pathname + location.search + "#" + ex.name); } catch (e) { }
   }
   cmOld.setValue(ex.old); cmNew.setValue(saved || ex.new);
+  if (EVAL) lockNew(!isTut(ex.name) && !!mtask(mlog(), ex.name).timedOut);
   clearTimeout(timer); update();
 }
 
