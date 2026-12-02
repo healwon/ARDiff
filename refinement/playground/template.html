@@ -111,6 +111,7 @@ body.rawmode .rawtests{display:block}body.rawmode .lite pre.raw{max-height:70vh}
 .start #startbtn{margin-top:14px;font:inherit;font-weight:600;padding:7px 22px;border-radius:6px;border:1px solid var(--flow);background:var(--flowsoft);color:var(--fg);cursor:pointer}
 body.surveying .main,body.surveying .top .tnav,body.surveying .top select,body.surveying .top label,body.surveying #finishbtn{display:none}
 .start .q{margin:14px 0}.start .q .qt{font-weight:600;margin-bottom:6px}.start .q label{margin-right:14px;white-space:nowrap}.start .q textarea{width:100%;min-height:60px;font:inherit;padding:6px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--fg)}
+.start .q .multi label{display:block;white-space:normal;margin:3px 0}
 .start .scale{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.start .scale .end{color:var(--muted);font-size:12.5px}
 body.finished .main,body.finished .top .tnav,body.finished .top select,body.finished .top label,body.finished #finishbtn{display:none}
 .start table{border-collapse:collapse;margin:10px 0;font-size:13.5px}.start th,.start td{border-bottom:1px solid var(--rule);padding:4px 10px;text-align:left}
@@ -1045,6 +1046,9 @@ function showSurvey(phase, done) {
     if (q.type === "scale") return "<div class='scale'><span class='end'>" + esc(qtext(q, "low")) + "</span>" + [1, 2, 3, 4, 5].map(function (x) {
       return "<label><input type='radio' name='" + name + "' value='" + x + "'" + (+v === x ? " checked" : "") + "> " + x + "</label>"; }).join("") + "<span class='end'>" + esc(qtext(q, "high")) + "</span></div>";
     var opts = qtext(q, "options") || [];
+    // several answers: checkboxes, one per line; q.exclusive names the option that stands alone ("none of them")
+    if (q.type === "multi") return "<div class='multi'>" + q.options.map(function (o, i) {
+      return "<label><input type='checkbox' name='" + name + "' value='" + esc(o) + "'" + (Array.isArray(v) && v.indexOf(o) >= 0 ? " checked" : "") + "> " + esc(opts[i] || o) + "</label>"; }).join("") + "</div>";
     return q.options.map(function (o, i) { return "<label><input type='radio' name='" + name + "' value='" + esc(o) + "'" + (v === o ? " checked" : "") + "> " + esc(opts[i] || o) + "</label>"; }).join("");
   };
   box.innerHTML = "<h2>" + tr(phase === "pre" ? "Before the tasks" : "After the tasks") + "</h2><p>" + tr(phase === "pre" ? "A few questions about you first." : "A few questions about the tasks you just did.") + "</p>" +
@@ -1052,11 +1056,20 @@ function showSurvey(phase, done) {
     "<div class='acts'><button type='button' class='primary' id='survnext'>" + tr("Continue") + "</button>" +
     (phase === "post" ? "<button type='button' id='survback'>" + tr("back to the tasks") + "</button>" : "") + "</div>";
   document.body.classList.add("surveying"); box.hidden = false; window.scrollTo(0, 0);
+  qs.forEach(function (q) {
+    if (q.type !== "multi" || !q.exclusive) return;
+    var cs = box.querySelectorAll("[name=q_" + q.id + "]");
+    cs.forEach(function (c) { c.addEventListener("change", function () {
+      if (!c.checked) return;
+      cs.forEach(function (d) { if (d !== c && (c.value === q.exclusive || d.value === q.exclusive)) d.checked = false; });
+    }); });
+  });
   var collect = function () {
     var a = {};
     qs.forEach(function (q) {
       var name = "q_" + q.id;
       if (q.type === "text") a[q.id] = box.querySelector("[name=" + name + "]").value.trim();
+      else if (q.type === "multi") a[q.id] = [].map.call(box.querySelectorAll("[name=" + name + "]:checked"), function (c) { return c.value; });
       else if (q.type === "number") { var nv = box.querySelector("[name=" + name + "]").value; a[q.id] = nv === "" ? null : +nv; }
       else { var c = box.querySelector("[name=" + name + "]:checked"); a[q.id] = c ? (q.type === "scale" ? +c.value : c.value) : null; }
     });
@@ -1071,7 +1084,7 @@ function surveyText() {
   ["pre", "post"].forEach(function (ph) {
     var qs = (SURVEY && SURVEY[ph]) || []; if (!qs.length) return;
     out += "\n### Survey (" + (ph === "pre" ? "before" : "after") + ")\n\n" + qs.map(function (q) {
-      var v = (S[ph] || {})[q.id]; return "- " + q.text + " **" + (v === null || v === undefined || v === "" ? "(no answer)" : String(v).replace(/\n+/g, " ")) + "**";
+      var v = (S[ph] || {})[q.id]; return "- " + q.text + " **" + (v === null || v === undefined || v === "" ? "(no answer)" : Array.isArray(v) ? (v.length ? v.join("; ") : "(none selected)") : String(v).replace(/\n+/g, " ")) + "**";
     }).join("\n") + "\n";
   });
   return out;

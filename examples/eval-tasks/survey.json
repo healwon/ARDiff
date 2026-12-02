@@ -2,9 +2,25 @@
  "pre": [
   {
    "id": "years",
-   "type": "number",
+   "type": "choice",
    "text": "How many years have you been programming?",
-   "text_ko": "프로그래밍 경력은 몇 년인가요?"
+   "text_ko": "프로그래밍 경력은 몇 년인가요?",
+   "options": [
+    "none",
+    "less than 1 year",
+    "1–3 years",
+    "3–5 years",
+    "5–10 years",
+    "10 years or more"
+   ],
+   "options_ko": [
+    "없음",
+    "1년 미만",
+    "1–3년",
+    "3–5년",
+    "5–10년",
+    "10년 이상"
+   ]
   },
   {
    "id": "java",
@@ -15,13 +31,17 @@
     "none",
     "less than 1 year",
     "1–3 years",
-    "more than 3 years"
+    "3–5 years",
+    "5–10 years",
+    "10 years or more"
    ],
    "options_ko": [
     "없음",
     "1년 미만",
     "1–3년",
-    "3년 이상"
+    "3–5년",
+    "5–10년",
+    "10년 이상"
    ]
   },
   {
@@ -45,6 +65,32 @@
    ]
   },
   {
+   "id": "debug_tools",
+   "type": "multi",
+   "text": "Which tools do you use when you debug? (select all that apply)",
+   "text_ko": "디버깅할 때 어떤 도구를 사용하나요? (해당하는 것 모두 선택)",
+   "options": [
+    "print statements / logs",
+    "a debugger (breakpoints, stepping)",
+    "tests (writing or running unit tests)",
+    "diff tools (git diff, code review tools)",
+    "static analysis / linters",
+    "visualization tools (e.g. Python Tutor, call graphs)",
+    "AI assistants (e.g. Copilot, ChatGPT, Claude)",
+    "other"
+   ],
+   "options_ko": [
+    "print 문 / 로그 출력",
+    "디버거 (중단점, 단계별 실행)",
+    "테스트 (단위 테스트 작성·실행)",
+    "diff 도구 (git diff, 코드 리뷰 도구)",
+    "정적 분석 / 린터",
+    "시각화 도구 (예: Python Tutor, 호출 그래프)",
+    "AI 도구 (예: Copilot, ChatGPT, Claude)",
+    "기타"
+   ]
+  },
+  {
    "id": "equiv",
    "type": "scale",
    "text": "How familiar are you with equivalence checking or symbolic execution tools?",
@@ -64,7 +110,32 @@
    "low": "not at all",
    "high": "very much",
    "low_ko": "전혀",
-   "high_ko": "매우 많이"
+   "high_ko": "매우"
+  },
+  {
+   "id": "viz_used",
+   "type": "multi",
+   "text": "In the tasks with the visualization, which parts of it did you use? (select all that apply)",
+   "text_ko": "시각화가 있었던 과제에서, 시각화의 어떤 요소를 사용했나요? (해당하는 것 모두 선택)",
+   "options": [
+    "colors of the changed parts (changes the result / no effect ...)",
+    "the list of inputs with the old and new results",
+    "the execution flow (which lines ran, where the runs diverge)",
+    "clicking a line to see where its values come from",
+    "\"show only lines that affect the result\"",
+    "the ARDiff-lite steps",
+    "none of them"
+   ],
+   "options_ko": [
+    "바뀐 부분의 색 (결과를 바꿈 / 영향 없음 등)",
+    "입력 목록과 old·new 결과",
+    "실행 흐름 (어느 줄이 실행됐는지, 어디서 갈라지는지)",
+    "줄을 눌러 값의 출처 보기",
+    "\"반환값에 영향 주는 줄만 보기\"",
+    "ARDiff-lite 단계 표시",
+    "쓰지 않음"
+   ],
+   "exclusive": "none of them"
   },
   {
    "id": "raw_help",
@@ -74,7 +145,7 @@
    "low": "not at all",
    "high": "very much",
    "low_ko": "전혀",
-   "high_ko": "매우 많이"
+   "high_ko": "매우"
   },
   {
    "id": "prefer",
@@ -93,26 +164,20 @@
    ]
   },
   {
-   "id": "confidence",
+   "id": "adopt",
    "type": "scale",
-   "text": "How confident are you that your fixes are correct?",
-   "text_ko": "고친 코드가 맞다고 얼마나 확신하나요?",
+   "text": "Would you want to use this visualization in your own work (code review, debugging)?",
+   "text_ko": "이 시각화를 실제 작업(코드 리뷰, 디버깅)에서 쓰고 싶은가요?",
    "low": "not at all",
-   "high": "very",
+   "high": "very much",
    "low_ko": "전혀",
    "high_ko": "매우"
   },
   {
-   "id": "hardest",
-   "type": "text",
-   "text": "What was the hardest part of the tasks?",
-   "text_ko": "과제에서 가장 어려웠던 점은 무엇인가요?"
-  },
-  {
    "id": "comments",
    "type": "text",
-   "text": "Any comments on the visualization (what helped, what was confusing)?",
-   "text_ko": "시각화에 대한 의견이 있으면 적어 주세요 (도움이 된 점, 헷갈린 점)."
+   "text": "Any other comments (e.g. what you liked, what was inconvenient or difficult, what you would like to see improved: any impressions and opinions)",
+   "text_ko": "기타 의견 (예시: 좋았던 점, 불편하거나 어려웠던 점, 개선되기를 바라는 점 등 모든 소감 및 의견)"
   }
  ]
 }
