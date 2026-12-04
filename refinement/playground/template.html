@@ -20,7 +20,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5}
 .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--rule);background:var(--panel)}
-.top h1{font-size:17px;margin:0}.top .tnav{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--fg);cursor:pointer}.top .tnav:disabled{opacity:.4;cursor:default}.top .restart.armed{color:var(--neq);border-color:var(--neq)}.top .restart{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--rule);border-radius:4px;background:none;color:var(--muted);cursor:pointer}.top .home{color:var(--flow);font-size:13px;text-decoration:none}.top .home:hover{text-decoration:underline}.top .sp{flex:1}
+.top h1{font-size:17px;margin:0}.top .tnav{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--fg);cursor:pointer}.top .tnav:disabled,.top .restart:disabled{opacity:.4;cursor:default}.top .restart.armed{color:var(--neq);border-color:var(--neq)}.top .restart{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--rule);border-radius:4px;background:none;color:var(--muted);cursor:pointer}.top .home{color:var(--flow);font-size:13px;text-decoration:none}.top .home:hover{text-decoration:underline}.top .sp{flex:1}
 select,button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:3px 9px;cursor:pointer}
 select:focus-visible,button:focus-visible,.ev:focus-visible,.hk:focus-visible{outline:2px solid var(--ctx);outline-offset:2px}
 .main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;min-height:calc(100vh - 54px)}
@@ -51,9 +51,21 @@ select:focus-visible,button:focus-visible,.ev:focus-visible,.hk:focus-visible{ou
 .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.num{font-family:var(--mono);font-size:11px;color:var(--muted)}
 .tag{font-size:11.5px;border:1px solid var(--rule);border-radius:4px;padding:0 6px;color:var(--muted)}
 .tag.changes{border-color:var(--brk);color:var(--brk)}.tag.none{border-color:var(--id);color:var(--id)}.tag.undone,.tag.together{border-color:var(--cmp);color:var(--cmp)}
-.ins{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ins .h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
-.ev{display:inline-flex;gap:8px;align-items:center;border-radius:4px;padding:2px 8px;font-family:var(--mono);font-size:12px;background:var(--flowsoft);box-shadow:inset 3px 0 0 var(--flow);cursor:pointer}
-.ev.df{box-shadow:inset 3px 0 0 var(--neq)}.ev[aria-pressed="true"]{outline:2px solid var(--flow);outline-offset:-1px}.ev .hl,.out .hl{color:var(--neq)}.out .spv{color:var(--eq)}
+.ins{overflow-x:auto}
+.intab{border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.intab caption{caption-side:top;text-align:left;font-family:var(--sans);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding-bottom:3px}
+.intab th{font-family:var(--sans);font-size:11.5px;font-weight:500;color:var(--muted);text-align:right;padding:2px 10px;border-bottom:1px solid var(--rule)}
+.intab td{text-align:right;padding:2px 10px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.intab th.res,.intab td.res{border-left:1px solid var(--rule)}
+.intab td.mk{font-family:var(--sans);font-size:11px;color:var(--neq);text-align:left;border-bottom:none}
+.intab th:last-child{border-bottom:none}
+.intab tr.ev{cursor:pointer}
+.intab tr.ev:hover td:not(.mk){background:var(--flowsoft)}
+.intab tr.ev.df td:first-child{box-shadow:inset 3px 0 0 var(--neq)}
+.intab tr.ev[aria-pressed="true"] td:not(.mk){background:var(--flowsoft);font-weight:600}
+.intab tr.ev[aria-pressed="true"] td:first-child{box-shadow:inset 3px 0 0 var(--flow)}
+.intab td.hl{color:var(--neq)}.intab td.spv{color:var(--eq)}
+.ev .hl,.out .hl{color:var(--neq)}.out .spv{color:var(--eq)}
 .svw{position:relative;overflow:auto;border:1px solid var(--rule);border-radius:8px;background:var(--panel);max-height:70vh}
 .svw table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px}
 .svw th{font-family:var(--sans);font-size:11.5px;color:var(--muted);font-weight:500;text-align:left;padding:4px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel);z-index:1}
@@ -270,6 +282,8 @@ var KO = {
   "TIMEUP": "제한시간이 종료되었습니다.", "TIMEUP_LAST": "제한시간이 종료되었습니다.",
   "go to the next task": "다음 문제로", "see the results": "결과 보기", "no (time up)": "아니요 (시간 종료)",
   "Please answer the highlighted questions to continue.": "표시된 문항에 답해야 넘어갈 수 있습니다.",
+  "Solve this task first (or wait until its time is up).": "이 과제를 먼저 해결해야 합니다 (또는 제한시간이 끝나야 합니다).",
+  "Available once every task is solved or its time is up.": "모든 과제가 해결되거나 제한시간이 끝나면 누를 수 있습니다.",
   "Results": "결과", "participant ID": "참가자 ID", "active time": "활동 시간", "solved at": "해결 시점", "edits": "수정 횟수", "view": "화면",
   "Submit as a GitHub issue": "GitHub 이슈로 제출", "download JSON": "JSON 다운로드", "back to the tasks": "과제로 돌아가기",
   "RESULTS_INTRO": "수고하셨습니다! 과제별 결과입니다. 받은 참가자 ID가 있으면 입력한 뒤, GitHub 이슈로 제출하거나 JSON 파일로 저장하세요. <b>이슈는 공개됩니다.</b> GitHub에 로그인되어 있어야 하며, 새 탭에 내용이 모두 채워진 이슈 페이지가 열리면 <b>Submit new issue</b>만 누르면 됩니다.",
@@ -491,6 +505,7 @@ function renderTask() {
     var L = mlog(), T = mtask(L, ex.name);
     if (solved && T.solvedMs === null) T.solvedMs = T.ms;
     T.solved = solved; msave(L);
+    updateNav();
   }
   var up = !isTut(ex.name) && !!mtask(mlog(), ex.name).timedOut;
   box.innerHTML = "<div class='th'><b>" + esc(ttitle(t)) + "</b>" + (solved ? "<span class='chip eq'>" + tr("solved") + "</span>" : "") +
@@ -796,12 +811,21 @@ function outText(o, n, df, sp) {
 // the spec's result for an input (task page only)
 function specValue(inp) { try { return EVAL && taskSpec() ? Engine.run(taskInputs().spec, inp).value : undefined; } catch (e) { return undefined; } }
 
+// the example inputs as a table: one column per parameter, then the result of old and of new (and of the spec, on a
+// task that has one); a row is selected by clicking it, and a row whose results differ is marked
 function renderIns() {
   var cx = lite.result && lite.result.counterexample ? JSON.stringify(lite.result.counterexample.inputs) : null;
-  $("ins").innerHTML = "<span class='h'>" + tr("inputs") + "</span>" + runs.map(function (i) {
-    var sp = specValue(res.inputs[i]), df = sp !== undefined ? res.full[i] !== sp : res.base[i] !== res.full[i], fromLite = cx && JSON.stringify(res.inputs[i]) === cx;
-    return "<span class='ev" + (df ? " df" : "") + "' role='button' tabindex='0' data-run='" + i + "'" + (fromLite ? " title='counterexample found by ARDiff-lite'" : "") + "><code>" + esc(inputText(res.inputs[i])) + "</code>" + outText(res.base[i], res.full[i], df, sp) + "</span>";
-  }).join("");
+  if (!runs.length) { $("ins").innerHTML = ""; return; }
+  var params = Object.keys(res.inputs[runs[0]]), hasSpec = specValue(res.inputs[runs[0]]) !== undefined;
+  $("ins").innerHTML = "<table class='intab'><caption>" + tr("inputs") + "</caption><thead><tr>" +
+    params.map(function (p) { return "<th>" + esc(p) + "</th>"; }).join("") + "<th class='res'>old</th>" + (hasSpec ? "<th class='res'>spec</th>" : "") + "<th class='res'>new</th><th></th></tr></thead><tbody>" +
+    runs.map(function (i) {
+      var inp = res.inputs[i], sp = specValue(inp), df = sp !== undefined ? res.full[i] !== sp : res.base[i] !== res.full[i], fromLite = cx && JSON.stringify(inp) === cx;
+      return "<tr class='ev" + (df ? " df" : "") + "' role='button' tabindex='0' data-run='" + i + "'" + (fromLite ? " title='counterexample found by ARDiff-lite'" : "") + ">" +
+        params.map(function (p) { return "<td>" + esc(inp[p]) + "</td>"; }).join("") +
+        "<td class='res'>" + esc(res.base[i]) + "</td>" + (hasSpec ? "<td class='res spv'>" + esc(sp) + "</td>" : "") +
+        "<td class='res" + (df ? " hl" : "") + "'>" + esc(res.full[i]) + "</td><td class='mk'>" + (df ? tr("differ") : "") + "</td></tr>";
+    }).join("") + "</tbody></table>";
 }
 
 function bind() {
@@ -1025,7 +1049,7 @@ function checkLimit() {
   mtick();
   var L = mlog(); T = mtask(L, name); T.timedOut = true; msave(L);
   meas.cur = null;            // no more time counted for this task while the dialog is open
-  lockNew(true); renderTask();
+  lockNew(true); renderTask(); updateNav();
   var last = curEx === EX.length - 1;
   document.body.insertAdjacentHTML("beforeend", "<div class='timeup' id='timeup' role='dialog' aria-modal='true'><div class='box'><p>" + tr(last ? "TIMEUP_LAST" : "TIMEUP") +
     "</p><button type='button' id='timeupgo'>" + tr(last ? "see the results" : "go to the next task") + "</button></div></div>");
@@ -1169,7 +1193,25 @@ function vizFor(name) {
   var m = /[?&]viz=([01])\b/.exec(location.search);
   return m ? +m[1] : vizPlan()[name];
 }
+// a task can be left for the next one only once it is solved or its time is up (tutorials are free);
+// ?nav=free lifts this, for trying the page out
+var NAV_FREE = /[?&]nav=free\b/.test(location.search);
+function taskDone(i) {
+  if (!EVAL || NAV_FREE || isTut(EX[i].name)) return true;
+  var T = mtask(mlog(), EX[i].name);
+  return !!T.timedOut || T.solvedMs !== null || !!T.solved;
+}
+function reachable(i) { for (var k = 0; k < i; k++) if (!taskDone(k)) return false; return true; }
+function updateNav() {
+  if (!EVAL || curEx === null) return;
+  var pv = $("prevtask"), nx = $("nexttask"), sel = $("ex"), fin = $("finishbtn"), why = tr("Solve this task first (or wait until its time is up).");
+  if (pv) pv.disabled = curEx === 0;
+  if (nx) { nx.disabled = curEx === EX.length - 1 || !reachable(curEx + 1); nx.title = nx.disabled && curEx < EX.length - 1 ? why : ""; }
+  if (sel) [].forEach.call(sel.options, function (o) { if (o.value !== "") o.disabled = !reachable(+o.value); });
+  if (fin) { fin.disabled = !reachable(EX.length); fin.title = fin.disabled ? tr("Available once every task is solved or its time is up.") : tr("see and submit your results"); }
+}
 function load(i) {
+  if (EVAL) while (i > 0 && !reachable(i)) i--;      // e.g. a link to a later task
   curEx = i;
   var ex = EX[i], saved = null;
   if (EVAL) {
@@ -1179,7 +1221,7 @@ function load(i) {
     // the assigned condition: the visualization, or only the line diff (in the editors)
     rawMode = !vizFor(ex.name); document.body.classList.toggle("rawmode", rawMode);
     $("ex").value = i;
-    var pv = $("prevtask"), nx = $("nexttask"); if (pv) pv.disabled = i === 0; if (nx) nx.disabled = i === EX.length - 1;
+    updateNav();
     try { history.replaceState(null, "", location.pathname + location.search + "#" + ex.name); } catch (e) { }
   }
   cmOld.setValue(ex.old); cmNew.setValue(saved || ex.new);
