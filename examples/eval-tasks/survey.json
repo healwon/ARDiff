@@ -121,21 +121,19 @@
   {
    "id": "viz_used",
    "type": "multi",
-   "text": "In the tasks with the visualization, which parts of it did you use? (select all that apply)",
-   "text_ko": "시각화가 있었던 과제에서, 시각화의 어떤 요소를 사용했나요? (해당하는 것 모두 선택)",
+   "text": "In the tasks with the visualization, which of its features were useful? (select all that apply)",
+   "text_ko": "시각화가 있었던 과제에서, 유용했던 기능은 무엇인가요? (해당하는 것 모두 선택)",
    "options": [
-    "the list of inputs with the old and new results",
-    "the execution flow (which lines ran, where the runs diverge)",
-    "clicking a line to see where its values come from",
-    "the dimming of lines that do not affect the result",
+    "changed code highlighted in color",
+    "example inputs on which the execution differs",
+    "the execution of both versions drawn with arrows",
     "none of them"
    ],
    "options_ko": [
-    "입력 목록과 old·new 결과",
-    "실행 흐름 (어느 줄이 실행됐는지, 어디서 갈라지는지)",
-    "줄을 눌러 값의 출처 보기",
-    "반환값에 영향을 주지 않는 줄이 흐리게 표시되는 것",
-    "쓰지 않음"
+    "변경된 코드가 색으로 강조됨",
+    "실행 흐름이 달라지는 입력 예시",
+    "두 코드의 실행 흐름을 화살표로 표시함",
+    "없음"
    ],
    "exclusive": "none of them",
    "num": "1-2"
