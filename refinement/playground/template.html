@@ -93,7 +93,7 @@ svg.ov .fl{fill:none;stroke:var(--flow);stroke-width:1.3;opacity:.85}svg.ov .fl.
 .lite .lh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.lite .lh b{font-size:13px}
 .lite .its{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 /* task page: only the verdict, not the refinement steps or the solver log */
-body.evalpage .lite .its,body.evalpage .lite .rawh,body.evalpage .lite pre.raw{display:none}
+body.evalpage #bar .slb,body.evalpage #lg span:nth-child(-n+3),body.evalpage .lite .its,body.evalpage .lite .rawh,body.evalpage .lite pre.raw{display:none}
 .lite .it{font-family:var(--mono);font-size:11.5px;padding:1px 7px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--fg);cursor:pointer}
 .lite .it.u{border-color:var(--eq);color:var(--eq)}.lite .it.r{border-color:var(--neq);color:var(--neq)}
 .lite .it[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:1px}
@@ -186,8 +186,6 @@ body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mod
     <p><b>Purpose:</b> knowing that the two pieces of code differ does not tell you where to fix. The visualization presented in this study is meant to help you fix the code
       by showing visually which change in the code causes the difference, and on which inputs and along which execution path it shows up.</p>
     <ul>
-      <li><b>Code changes</b>: each changed part of the code is colored by what that change alone does to the result
-        (changes the result, has no effect, or matters only together with another change); the legend under the code names the colors.</li>
       <li><b>Inputs</b>: example inputs with the results of old and new; the ones where they differ are highlighted.
         Click one to see, in the side-by-side code, which lines each version runs and where the two runs go apart.</li>
       <li>Clicking a line during a run shows where its values come from.</li>
@@ -326,8 +324,6 @@ var KO_START = '<h2>Regression Repair Tasks</h2>' +
   '<h3>시각화</h3>' +
   '<p><b>목적:</b> 두 코드가 다르다는 것만으로는 어디를 고쳐야 할지 알 수 없습니다. ' +
   '이 실험에서 제시하는 시각화는 코드의 어느 변경이 차이를 만드는지, 그 차이가 어떤 입력에서 어떤 실행 경로로 나타나는지 시각적으로 제시함으로써 수정을 돕는 것을 목표로 합니다.</p><ul>' +
-  '<li><b>코드 변경 사항</b>: 코드에서 바뀐 부분마다 그 변경 하나가 결과에 주는 영향에 따라 색이 다릅니다. ' +
-  '결과를 바꿈, 영향 없음, 다른 변경과 함께일 때만 의미 있음 중 하나이고, 색의 뜻은 코드 아래 범례에 있습니다.</li>' +
   '<li><b>입력</b>: 예시 입력과 old·new의 결과입니다. 결과가 다른 입력은 강조됩니다. ' +
   '하나를 누르면 나란히 놓인 코드에서 각 버전이 어떤 줄을 실행하는지, 두 실행이 어디서 갈라지는지 보여 줍니다.</li>' +
   '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 보여 줍니다.</li></ul>' +
@@ -362,7 +358,7 @@ function codeKey(o, n) { var h = 0, s = o + "\u0000" + n; for (var i = 0; i < s.
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
 var LABEL = {changes: tr("changes the result"), none: tr("no effect on the result"), undone: tr("changes the result alone, but other changes cancel it out"), together: tr("matters only together with"), isolate: tr("cannot be tried alone")};
-var cmOld, cmNew, res = null, st = {hk: null, run: null, dep: null, slice: false}, runs = [], cov = {}, timer = null, curEx = null, marks = [];
+var cmOld, cmNew, res = null, st = {hk: null, run: null, dep: null, slice: !!EVAL}, runs = [], cov = {}, timer = null, curEx = null, marks = [];
 
 function mk(id) {
   var ta = $(id);
@@ -872,7 +868,9 @@ function paint() {
   document.querySelectorAll(".ev").forEach(function (c) { c.setAttribute("aria-pressed", +c.dataset.run === st.run ? "true" : "false"); });
   clearMarks();
   // raw output: the plain line diff in the two editors (deleted / changed lines in old, added / changed lines in new)
-  if (rawMode) lineDiffMarks();
+  // task page: the editors carry the plain line diff in both views; the visualization adds only the inputs and the
+  // execution of the selected one (no coloring of the changes by their effect)
+  if (rawMode || EVAL) lineDiffMarks();
   else res.groups.forEach(function (g, k) {
     if (st.hk !== null && st.hk !== k) return;
     g.oldLines.forEach(function (l) { marks.push([cmOld, l - 1, "ln-" + g.role]); cmOld.addLineClass(l - 1, "background", "ln-" + g.role); });
