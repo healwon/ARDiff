@@ -80,6 +80,8 @@ svg.ov .fl{fill:none;stroke:var(--flow);stroke-width:1.3;opacity:.85}svg.ov .fl.
 .lite{border:1px solid var(--rule);border-radius:8px;background:var(--panel);padding:8px 10px;display:grid;gap:6px;font-size:12.5px}
 .lite .lh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.lite .lh b{font-size:13px}
 .lite .its{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+/* task page: only the verdict, not the refinement steps or the solver log */
+body.evalpage .lite .its,body.evalpage .lite .rawh,body.evalpage .lite pre.raw{display:none}
 .lite .it{font-family:var(--mono);font-size:11.5px;padding:1px 7px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--fg);cursor:pointer}
 .lite .it.u{border-color:var(--eq);color:var(--eq)}.lite .it.r{border-color:var(--neq);color:var(--neq)}
 .lite .it[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:1px}
@@ -119,7 +121,7 @@ body.finished .main,body.finished .top .tnav,body.finished .top select,body.fini
 .start input{font:inherit;padding:4px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--fg)}
 .start .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.start .acts button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);cursor:pointer}
 .start .acts .primary{font-weight:600;border-color:var(--flow);background:var(--flowsoft)}
-body.evalpage.rawmode #lite,body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mode:not(.lang),body.starting .main,body.starting #finishbtn,body.starting .top .tnav,body.starting .top select,body.starting .top label{display:none}
+body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mode:not(.lang),body.starting .main,body.starting #finishbtn,body.starting .top .tnav,body.starting .top select,body.starting .top label{display:none}
 .task{border:1px solid var(--rule);border-radius:8px;background:var(--panel);padding:10px 12px;display:grid;gap:5px;font-size:13px}
 .task .th{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.task .th b{font-size:14px}
 .task .th button{margin-left:auto;font:inherit;font-size:12px;padding:2px 9px;border:1px solid var(--rule);border-radius:4px;background:none;color:var(--fg);cursor:pointer}
@@ -451,7 +453,9 @@ function renderTask() {
     // the tests' line is hidden once ARDiff-lite decides (its line says the same, with its own counterexample);
     // it still counts towards "solved"
     var decided = !lite.error && lite.spec && (lite.spec.verdict === "EQUIVALENT" || lite.spec.verdict === "NOT EQUIVALENT");
-    items.push({hide: decided, ok: sc.otherOk === sc.other, txt: sc.otherOk === sc.other ?
+    // also hidden while ARDiff-lite is still checking, so the line does not flash for a moment and vanish
+    var checking = !!window.ArdiffLite && !lite.error && !lite.spec;
+    items.push({hide: decided || checking, ok: sc.otherOk === sc.other, txt: sc.otherOk === sc.other ?
       tr("same result as the old version") :
       tr("differs from the old version, e.g. {0}: should be {1}, is {2}", inputText(sc.regEx.inp), sc.regEx.want, sc.regEx.got)});
   }
@@ -465,7 +469,8 @@ function renderTask() {
   }
   // ARDiff-lite only fails the task when it finds a real difference; when it cannot decide, the tests decide
   var lv = lite.error ? null : lite.spec ? lite.spec.verdict : undefined;
-  items.push({ok: lv === null || lv === "UNKNOWN" ? "na" : lv === undefined ? "wait" : lv === "EQUIVALENT",
+  // ARDiff-lite's verdict is not listed here (the visualization shows it); it still decides "solved"
+  items.push({hide: true, ok: lv === null || lv === "UNKNOWN" ? "na" : lv === undefined ? "wait" : lv === "EQUIVALENT",
     txt: lv === null ? tr("ARDiff-lite unavailable here (it runs on the GitHub Pages version)") : lv === undefined ? trRef("ARDiff-lite against the spec: checking…") :
          lv === "UNKNOWN" ? trRef("ARDiff-lite could not decide against the spec ({0}); the tests decide", lite.spec.reason || "unknown") :
          lv === "EQUIVALENT" ? trRef("ARDiff-lite: equivalent to the spec") : trRef("ARDiff-lite against the spec: {0}", lv)});
@@ -494,7 +499,7 @@ function renderTask() {
     // the goal: before (with examples) / change / constraints, one per line
     (isTut(ex.name) ? "<p class='tutnote'>" + tr(vizFor(ex.name) ? "TUT_NOTE_VIZ" : "TUT_NOTE_RAW") + "</p>" : "") +
     tgoal(t).split("\n").map(function (l) { var m = /^([^:]{1,15}):\s*(.*)$/.exec(l); var bold = function (x) { return esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }; return "<p>" + (m ? "<b>" + esc(m[1]) + ":</b> " + bold(m[2]) : bold(l)) + "</p>"; }).join("") +
-    "<div class='tg'>" + tr("behaviour") + "</div>" + items.map(li).join("") +
+    (items.some(function (x) { return !x.hide; }) ? "<div class='tg'>" + tr("behaviour") + "</div>" + items.map(li).join("") : "") +
     (keep.length ? "<div class='tg'>" + tr("keep") + "</div>" + keep.map(li).join("") : "");
   $("reset").addEventListener("click", function () { cmNew.setValue(ex.new); });
 }

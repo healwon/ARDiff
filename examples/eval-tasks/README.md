@@ -37,15 +37,14 @@
 사이트의 `eval.html`에서 과제를 바로 풀 수 있습니다. old는 고정(읽기 전용)이고 new를 고치면 체크리스트가 실시간으로 바뀝니다.
 
 - **흐름:** 시작 페이지 → 과제 전 설문 → 튜토리얼 T1(시각화), T2(line diff만) → 과제 1~6 → finish → 과제 후 설문 → 결과(이슈 제출 / JSON 다운로드)
-- **체크리스트:** old와 new의 상수로 만든 테스트 입력에서 old와 같은 결과인지, ARDiff-lite가 old와 EQUIVALENT라고 하는지(판정 못 하면 "–", 테스트로 판단). 모두 통과하면 `solved`.
-- **edit size:** 주어진 new에서 바뀐 토큰 수와 참고 수정의 토큰 수. 페이지에는 `fixedV` 자체는 들어가지 않습니다(토큰 수만).
+- **판정 표시:** 두 화면 모두 ARDiff-lite의 판정(EQUIVALENT / NOT EQUIVALENT / UNKNOWN)만 보여 줍니다. 정제 단계와 z3 로그는 과제 페이지에서 보이지 않습니다. 테스트 입력(old와 new의 상수로 만든 입력)에서 old와 같은 결과이고 ARDiff-lite가 EQUIVALENT라고 하면(판정하지 못하면 테스트만으로) `solved`가 됩니다. 테스트 결과 줄은 ARDiff-lite가 판정하지 못했거나 쓸 수 없을 때만 나옵니다.
 - 과제 **순서**와 **화면**(과제 1~6 중 난이도별로 하나씩, 3개는 시각화, 3개는 line diff만)은 브라우저마다 무작위로 정해지고 유지됩니다. 튜토리얼은 항상 맨 앞이고 각자 `task.json`의 `"view"`를 따릅니다.
-- **시각화 없는 화면:** 에디터에 표시한 line diff(old의 삭제·변경 줄은 빨강, new의 추가·변경 줄은 초록)만 보입니다. ARDiff-lite는 체크리스트 판정용으로 보이지 않게 돌아갑니다.
+- **시각화 없는 화면:** 에디터에 표시한 line diff(old의 삭제·변경 줄은 빨강, new의 추가·변경 줄은 초록)와 ARDiff-lite의 판정만 보입니다. 입력 목록, 실행 흐름, 나란히 보기 코드는 나오지 않습니다.
 - 고친 코드는 과제별로 브라우저에 저장되고, `reset`으로 처음 new로 돌아갑니다.
 - 헤더의 **restart**: 새 참가자용. 한 번 더 눌러 확인하면 순서·배정을 새로 뽑고 저장된 수정·측정·설문을 모두 지운 뒤 시작 페이지로 돌아갑니다.
 - **측정:** 과제마다 화면, 활동 시간(그 과제가 화면에 있고 탭이 보이는 동안), 처음 solved가 된 활동 시간, 수정 횟수, 마지막 solved 여부, 마지막 코드. **finish** 후 결과 표에서 **Submit as a GitHub issue**(이 저장소에 `[eval] results <참가자 ID> <시각>` 제목의 **공개** 이슈가 미리 채워진 채 열림; 링크가 길면 코드는 클립보드로 복사해 붙여 넣음) 또는 **download JSON**.
 - **시간 제한:** 튜토리얼이 아닌 과제는 활동 시간 5분이 지나면 끝납니다(참가자에게 남은 시간은 보이지 않음). 코드가 잠기고 "제한시간이 종료되었습니다." 화면이 뜨며, 버튼을 누르면 다음 과제로(마지막 과제면 결과로) 넘어갑니다. 5분 안에 solved가 된 과제는 끊지 않습니다. 결과에는 `timedOut`(표에서는 "no (time up)")으로 남습니다.
-- **설문**(`survey.json`): 질문 형식은 `number`, `choice`(`options` / `options_ko`), `scale`(1–5, `low` / `high`), `text`. 답은 이슈와 JSON(`survey.pre`, `survey.post`)에 들어갑니다. 답하지 않아도 넘어갈 수 있습니다.
+- **설문**(`survey.json`): 질문 형식은 `choice`(`options` / `options_ko`), `multi`(복수 선택, `exclusive`는 혼자만 선택되는 보기), `scale`(1–5, `low` / `high`), `text`, `number`. `num`은 화면에 보이는 문항 번호입니다. 답은 이슈와 JSON(`survey.pre`, `survey.post`)에 들어갑니다. 서술형(`text`)이 아닌 문항은 답해야 넘어갈 수 있습니다.
 - **언어:** 헤더의 **EN / 한국어**(또는 `?lang=ko` / `?lang=en`). 과제 설명은 `task.json`의 `title_ko`, `goal_ko`. 코드와 raw output은 번역하지 않고, 이슈와 JSON은 영어로 남기되 사용한 언어를 기록합니다.
 - `eval.html?viz=1` / `?viz=0`은 과제 1~6를 모두 시각화 / line diff만으로 고정합니다. `eval.html#Shipping`처럼 과제를 바로 열 수 있습니다.
 - 과제에 `specV.java`(old에 의도된 변경을 넣은 버전)를 두면 old 대신 그 spec이 기준이 되고, `task.json`의 `keep`에 제약 검사를 넣을 수 있습니다. 지금 과제들은 쓰지 않습니다.

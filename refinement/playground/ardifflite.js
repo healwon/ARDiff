@@ -575,7 +575,7 @@ var PRELUDE = "(define-fun jdiv ((a Int) (b Int)) Int (ite (>= a 0) (ite (> b 0)
 // Each version's summary is, as in ARDiff, the disjunction over its paths of (path condition and the returned value):
 // Ret = the value, plus Exc = whether the path throws. ARDiff's query is summaryOld and not (summaryOld = summaryNew).
 function buildQuery(mo, mn, ao, an, ranges, bound) {
-  var sym = new Sym(), sums = [], apps = [], merged = [], tStart = now(), t0 = tStart, tSym = 0;
+  var sym = new Sym(), sums = [], apps = [], merged = [], covers = [], tStart = now(), t0 = tStart, tSym = 0;
   sym.bound = bound;
   [[mo, ao], [mn, an]].forEach(function (p) {
     var env = {__done: ["Bool", "false"], __brk: ["Bool", "false"], __cont: ["Bool", "false"], __ret: ["Real", "ret_none"], __exc: ["Bool", "false"]}, sorts = {};
@@ -597,6 +597,8 @@ function buildQuery(mo, mn, ao, an, ranges, bound) {
     }
     tSym += now() - t0;
     var ps = states.map(function (x) { return one(x.pc.length ? x.pc : ["true"], x.env.__exc[1], x.env.__ret[1]); });
+    // the inputs this version has a path for within the bound
+    covers.push(states.length ? "(or false " + states.map(function (x) { return x.pc.length ? "(and " + x.pc.join(" ") + ")" : "true"; }).join(" ") + ")" : "false");
     sums.push(ps.length ? (ps.length === 1 ? ps[0] : "(or " + ps.join(" ") + ")") : "false");
     apps.push(sym.defs.slice(defs0).map(function (d) { return d[2]; }).concat(ps));
   });
@@ -610,6 +612,10 @@ function buildQuery(mo, mn, ao, an, ranges, bound) {
   Object.keys(sym.ufs).sort().forEach(function (n) { decl += "(declare-fun " + n + " (" + sym.ufs[n][0].join(" ") + ") " + sym.ufs[n][1] + ")\n"; });
   sym.defs.forEach(function (d) { decl += "(declare-fun " + d[0] + " () " + d[1] + ")\n(assert (= " + d[0] + " " + d[2] + "))\n"; });
   sym.assume.forEach(function (x) { decl += "(assert " + x + ")\n"; });      // loops in inlined callees
+  // when the bound dropped paths, a version has no result for some inputs: the two are compared only on the inputs
+  // that both have a path for, so a missing path is never taken for a difference
+  sym.cover = sym.cut ? covers : [];
+  sym.cover.forEach(function (x) { decl += "(assert " + x + ")\n"; });
   var same = "(= " + sums[0] + " " + sums[1] + ")";
   // the UFs the formula actually mentions (an abstracted block whose result is never used is not worth refining)
   var body = sym.defs.map(function (d) { return d[2]; }).concat(sums).join(" ");
@@ -620,7 +626,7 @@ function buildQuery(mo, mn, ao, an, ranges, bound) {
           noPaths: sums[0] === "false" || sums[1] === "false", ufs: used, bounded: sym.bounded, cut: sym.cut, merged: merged,
           // with a merged summary (or a loop in an inlined callee) the loop bound is an assumption on the inputs:
           // if no input meets it, an unsat query says nothing
-          vacuity: sym.assume.length ? PRELUDE + decl + "(check-sat)\n" : null,
+          vacuity: sym.assume.length || sym.cover.length ? PRELUDE + decl + "(check-sat)\n" : null,
           occ: occurrences(sym, apps), h1: function (f) { return h1Query(mo, sym, rng, same, f); },
           times: {symex: tSym, smt: now() - tStart - tSym}};
 }
@@ -658,7 +664,7 @@ function h1Query(mo, sym, rng, claim, f) {
   var bound = mo.params.map(function (q) { return "(" + q.name + " " + SORT[q.type] + ")"; }).concat(["(Ret Real)", "(Exc Bool)"])
     .concat(sym.defs.map(function (d) { return "(" + d[0] + " " + d[1] + ")"; }))
     .concat(all.filter(function (c) { return c.fn !== f; }).map(function (c) { return "(" + c.name + " " + c.sort + ")"; }));
-  var pre = rng.concat(defs, assume);
+  var pre = rng.concat(defs, assume, (sym.cover || []).map(subst));
   // a short time limit: ARDiff only takes a function from H1 when z3 says sat, and these queries rarely finish
   return "(set-option :timeout " + H1_TIMEOUT + ")\n" + PRELUDE + "(declare-fun ret_none () Real)\n" +
     all.filter(function (c) { return c.fn === f; }).map(function (c) { return "(declare-fun " + c.name + " () " + c.sort + ")\n"; }).join("") +
@@ -745,7 +751,7 @@ async function analyze(oldSrc, newSrc, z3eval, onStep, opts) {
     if (status === "unsat") {
       if (q.vacuity) { tS = now(); rec.vacuity = q.vacuity; rec.vacuityOut = (await z3eval(q.vacuity)).trim(); times.solve += now() - tS; }
       if (q.noPaths) { verdict = "UNKNOWN"; reason = "every path takes more than " + bound + " branches on the inputs (ARDiff's bound)"; }
-      else if (q.vacuity && rec.vacuityOut.split("\n")[0] !== "sat") { verdict = "UNKNOWN"; reason = "every input runs a loop more than " + UNROLL + " times"; }
+      else if (q.vacuity && rec.vacuityOut.split("\n")[0] !== "sat") { verdict = "UNKNOWN"; reason = q.cut ? "no input has a path within " + bound + " branches on the inputs in both versions (ARDiff's bound)" : "every input runs a loop more than " + UNROLL + " times"; }
       else { verdict = "EQUIVALENT"; reason = "for inputs in " + rangeText(mo, ranges) + (q.cut ? ", on the paths with up to " + bound + " branches on the inputs" : "") + (q.merged && q.merged.length && q.bounded ? ", loops up to " + UNROLL + " iterations" : ""); }
       break;
     }

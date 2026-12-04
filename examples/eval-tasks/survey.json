@@ -129,7 +129,6 @@
     "the execution flow (which lines ran, where the runs diverge)",
     "clicking a line to see where its values come from",
     "\"show only lines that affect the result\"",
-    "the ARDiff-lite steps",
     "none of them"
    ],
    "options_ko": [
@@ -138,7 +137,6 @@
     "실행 흐름 (어느 줄이 실행됐는지, 어디서 갈라지는지)",
     "줄을 눌러 값의 출처 보기",
     "\"반환값에 영향 주는 줄만 보기\"",
-    "ARDiff-lite 단계 표시",
     "쓰지 않음"
    ],
    "exclusive": "none of them",
