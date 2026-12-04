@@ -167,7 +167,7 @@ body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mod
   <p class="goalp">Edit the refactored version so that it returns <b>exactly the same result as the old version for every input</b>.
     <b>Do not copy the old version over the new one.</b></p>
   <p>As you type, the system will tell you whether the two versions behave the same.
-    If it says <span class="chip eq">solved</span>, the task is done. When you have finished all tasks, press <b>finish</b> (top right) to submit your results.</p>
+    If it says <span class="chip eq">solved</span>, the task is done. When you have finished all tasks, press <b>finish</b> (top right) to see your results and save them.</p>
   <details class="about"><summary>What ARDiff and the visualization do <span class="sh">(show)</span><span class="hd">(hide)</span></summary>
     <h3>Regression</h3>
     <p>A regression is a behaviour that used to work and stops working after a code change, without anyone meaning to change it.
@@ -278,7 +278,7 @@ var KO = {
   "task": "과제", "fix the new version: remove the regression, keep the listed changes": "새 버전을 고치세요: 회귀는 없애고, 지정된 변경은 남기세요",
   "fix the new version so that it behaves like the old one": "새 버전이 기존 버전처럼 동작하도록 고치세요",
   "old version (fixed)": "기존 버전 (수정 불가)", "new version (edit this)": "새 버전 (여기를 수정)", "◀ prev": "◀ 이전", "next ▶": "다음 ▶",
-  "finish": "완료", "restart": "처음부터", "click again to restart": "한 번 더 누르면 처음부터", "see and submit your results": "결과를 보고 제출", "start over for a new participant": "새 참가자를 위해 처음부터",
+  "finish": "완료", "restart": "처음부터", "click again to restart": "한 번 더 누르면 처음부터", "see and save your results": "결과를 보고 저장", "start over for a new participant": "새 참가자를 위해 처음부터",
   "visualization": "시각화", "raw output": "raw output", "line diff": "line diff", "yes": "예", "no": "아니요",
   "Time is up for this task; the code can no longer be changed.": "이 과제는 시간이 끝나 더 이상 코드를 고칠 수 없습니다.",
   "TIMEUP": "제한시간이 종료되었습니다.", "TIMEUP_LAST": "제한시간이 종료되었습니다.",
@@ -287,11 +287,9 @@ var KO = {
   "Solve this task first (or wait until its time is up).": "이 과제를 먼저 해결해야 합니다 (또는 제한시간이 끝나야 합니다).",
   "Available once every task is solved or its time is up.": "모든 과제가 해결되거나 제한시간이 끝나면 누를 수 있습니다.",
   "Results": "결과", "participant ID": "참가자 ID", "active time": "활동 시간", "solved at": "해결 시점", "edits": "수정 횟수", "view": "화면",
-  "Submit as a GitHub issue": "GitHub 이슈로 제출", "download JSON": "JSON 다운로드", "back to the tasks": "과제로 돌아가기",
-  "RESULTS_INTRO": "수고하셨습니다! 과제별 결과입니다. 받은 참가자 ID가 있으면 입력한 뒤, GitHub 이슈로 제출하거나 JSON 파일로 저장하세요. <b>이슈는 공개됩니다.</b> GitHub에 로그인되어 있어야 하며, 새 탭에 내용이 모두 채워진 이슈 페이지가 열리면 <b>Submit new issue</b>만 누르면 됩니다.",
-  "The issue page opened in a new tab. Press Submit new issue there.": "새 탭에 이슈 페이지가 열렸어요. 거기서 Submit new issue를 누르세요.",
-  "The final code is on the clipboard: paste it at the end of the issue text before submitting.": "마지막 코드를 클립보드에 복사했어요. 제출하기 전에 이슈 본문 끝에 붙여 넣으세요.",
-  "Saved {0}.": "{0}로 저장했어요.", "copy failed; select the table above instead": "복사하지 못했어요. 위 표를 직접 선택해 복사하세요.",
+  "download JSON": "JSON 다운로드", "back to the tasks": "과제로 돌아가기",
+  "RESULTS_INTRO": "수고하셨습니다! 과제별 결과입니다. 받은 참가자 ID가 있으면 입력한 뒤 <b>JSON 다운로드</b>를 눌러 파일로 저장하고, 그 파일을 연구자에게 보내 주세요.",
+  "Saved {0}.": "{0}로 저장했어요.",
   "The first method of each class is compared. Supported: int / double / boolean parameters, assignments, if / else, for / while / do, return, Math.min / max / abs and other Math functions. Java int semantics (32-bit overflow, division toward zero).":
     "각 클래스의 첫 번째 메서드를 비교합니다. 지원: int / double / boolean 매개변수, 대입, if / else, for / while / do, return, Math.min / max / abs 등 Math 함수. Java int 의미(32비트 오버플로, 0 쪽으로 버리는 나눗셈)를 따릅니다.",
   "Before the tasks": "과제 전 설문", "After the tasks": "과제 후 설문", "A few questions about you first.": "먼저 몇 가지 질문에 답해 주세요.",
@@ -308,7 +306,7 @@ var KO_START = '<h2>Regression Repair Tasks</h2>' +
   '<p class="goalp">리팩터링된 버전을 고쳐서 <b>모든 입력에서 기존 버전과 똑같은 결과</b>를 내게 하세요. ' +
   '<b>기존 버전을 그대로 복사해 넣지 마세요.</b></p>' +
   '<p>입력하는 동안 시스템이 두 버전이 같게 동작하는지 알려 줍니다. ' +
-  '<span class="chip eq">해결</span>이 뜨면 그 과제는 끝입니다. 모든 과제를 마치면 오른쪽 위 <b>완료</b>를 눌러 결과를 제출하세요.</p>' +
+  '<span class="chip eq">해결</span>이 뜨면 그 과제는 끝입니다. 모든 과제를 마치면 오른쪽 위 <b>완료</b>를 눌러 결과를 확인하고 저장하세요.</p>' +
   '<details class="about"><summary>ARDiff와 시각화가 하는 일 <span class="sh">(펼치기)</span><span class="hd">(접기)</span></summary>' +
   '<h3>회귀(regression)</h3>' +
   '<p>회귀는 코드를 바꾼 뒤, 바꿀 생각이 없던 동작이 이전과 달라지는 것입니다. ' +
@@ -1021,7 +1019,7 @@ function vizPlan() {
 }
 // ---------------------------------------------------------------- measurements (task page)
 // per task: the assigned view, active time (task on screen, page visible), active time when first solved, edits,
-// solved now, final code. Kept in this browser until "finish" submits them (or "restart" clears them).
+// solved now, final code. Kept in this browser until "finish" saves them (or "restart" clears them).
 var meas = {cur: null, since: null, vis: true};
 function mlog() { try { return JSON.parse(localStorage.getItem("eval:log") || "{}"); } catch (e) { return {}; } }
 function msave(L) { try { localStorage.setItem("eval:log", JSON.stringify(L)); } catch (e) { } }
@@ -1132,7 +1130,7 @@ function surveyText() {
   return out;
 }
 
-// the results: a table, and a GitHub issue (public) pre-filled with them
+// the results: a table, and a JSON file to download
 function resultsText(pid) {
   var L = mlog(), rows = EX.map(function (e) { var T = mtask(L, e.name), code = ""; try { code = localStorage.getItem("eval:" + e.name) || e.new; } catch (x) { code = e.new; } return {e: e, T: T, code: code}; });
   var head = "Participant: " + (pid || "(none)") + "\nFinished: " + new Date().toISOString() + "\nLanguage: " + LANG + "\n\n" +
@@ -1148,30 +1146,14 @@ function issueRepo() {
 function showFinish() {
   mtick();
   var box = $("finish"), R = resultsText("");
-  box.innerHTML = "<h2>" + tr("Results") + "</h2><p>" + (LANG === "ko" ? KO.RESULTS_INTRO : "Thank you! These are your results for each task. To send them, enter your participant ID (if you were given one) and " +
-    "submit them as a GitHub issue, or download them as a JSON file. <b>The issue is public.</b> You need to be signed in to GitHub; the issue page opens in a new tab with everything filled in, " +
-    "and you only press <b>Submit new issue</b>.") + "</p>" +
+  box.innerHTML = "<h2>" + tr("Results") + "</h2><p>" + (LANG === "ko" ? KO.RESULTS_INTRO : "Thank you! These are your results for each task. Enter your participant ID (if you were given one), " +
+    "press <b>download JSON</b> to save them as a file, and send that file to the researcher.") + "</p>" +
     "<p><label>" + tr("participant ID") + " <input id='pid' size='16'></label></p>" +
     "<table><tr><th>#</th><th>" + tr("task") + "</th><th>" + tr("view") + "</th><th>" + tr("active time") + "</th><th>" + tr("solved at") + "</th><th>" + tr("edits") + "</th><th>" + tr("solved") + "</th></tr>" +
     R.rows.map(function (r, k) { return "<tr><td>" + posLabel(k) + "</td><td>" + esc(ttitle(EVAL[r.e.name])) + "</td><td>" + tr(r.T.view) + "</td><td>" + fmtTime(r.T.ms) + "</td><td>" + fmtTime(r.T.solvedMs) + "</td><td>" + r.T.edits + "</td><td>" + (r.T.solved ? tr("yes") : r.T.timedOut ? tr("no (time up)") : tr("no")) + "</td></tr>"; }).join("") + "</table>" +
-    "<div class='acts'><button type='button' class='primary' id='submitissue'>" + tr("Submit as a GitHub issue") + "</button><button type='button' id='dljson'>" + tr("download JSON") + "</button><button type='button' id='backtasks'>" + tr("back to the tasks") + "</button></div>" +
+    "<div class='acts'><button type='button' class='primary' id='dljson'>" + tr("download JSON") + "</button><button type='button' id='backtasks'>" + tr("back to the tasks") + "</button></div>" +
     "<p class='muted' id='finmsg'></p>";
   document.body.classList.add("finished"); box.hidden = false; window.scrollTo(0, 0);
-  var copy = function (text, done) {
-    var ok = function () { $("finmsg").textContent = done; };
-    try { navigator.clipboard.writeText(text).then(ok, function () { fallback(); }); } catch (e) { fallback(); }
-    function fallback() { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { $("finmsg").textContent = tr("copy failed; select the table above instead"); } ta.remove(); }
-  };
-  $("submitissue").addEventListener("click", function () {
-    var pid = $("pid").value.trim(), R = resultsText(pid), title = "[eval] results" + (pid ? " " + pid : "") + " " + new Date().toISOString().slice(0, 16).replace("T", " ");
-    var base = "https://github.com/" + issueRepo() + "/issues/new?title=" + encodeURIComponent(title) + "&body=";
-    var url = base + encodeURIComponent(R.head + R.code);
-    if (url.length > 7500) {      // too long for a link: the code goes to the clipboard to paste below the table
-      url = base + encodeURIComponent(R.head + "\n(final code: paste it here from the clipboard)\n");
-      copy(R.code, tr("The final code is on the clipboard: paste it at the end of the issue text before submitting."));
-    } else $("finmsg").textContent = tr("The issue page opened in a new tab. Press Submit new issue there.");
-    window.open(url, "_blank", "noopener");
-  });
   // everything recorded, as a JSON file
   $("dljson").addEventListener("click", function () {
     var pid = $("pid").value.trim(), R = resultsText(pid), now = new Date();
@@ -1210,7 +1192,7 @@ function updateNav() {
   if (pv) pv.disabled = curEx === 0;
   if (nx) { nx.disabled = curEx === EX.length - 1 || !reachable(curEx + 1); nx.title = nx.disabled && curEx < EX.length - 1 ? why : ""; }
   if (sel) [].forEach.call(sel.options, function (o) { if (o.value !== "") o.disabled = !reachable(+o.value); });
-  if (fin) { fin.disabled = !reachable(EX.length); fin.title = fin.disabled ? tr("Available once every task is solved or its time is up.") : tr("see and submit your results"); }
+  if (fin) { fin.disabled = !reachable(EX.length); fin.title = fin.disabled ? tr("Available once every task is solved or its time is up.") : tr("see and save your results"); }
 }
 function load(i) {
   if (EVAL) while (i > 0 && !reachable(i)) i--;      // e.g. a link to a later task
@@ -1278,7 +1260,7 @@ window.addEventListener("load", function () {
     sel.addEventListener("change", function () { load(+sel.value); });
     // previous / next task
     sel.insertAdjacentHTML("afterend", "<button type='button' class='tnav' id='prevtask'>" + tr("◀ prev") + "</button><button type='button' class='tnav' id='nexttask'>" + tr("next ▶") + "</button>");
-    document.querySelector(".top .note").insertAdjacentHTML("afterend", "<button type='button' class='restart' id='finishbtn' title='" + tr("see and submit your results") + "'>" + tr("finish") + "</button><button type='button' class='restart' id='restart' title='" + tr("start over for a new participant") + "'>" + tr("restart") + "</button>");
+    document.querySelector(".top .note").insertAdjacentHTML("afterend", "<button type='button' class='restart' id='finishbtn' title='" + tr("see and save your results") + "'>" + tr("finish") + "</button><button type='button' class='restart' id='restart' title='" + tr("start over for a new participant") + "'>" + tr("restart") + "</button>");
     $("finishbtn").addEventListener("click", function () { mtick(); showSurvey("post", showFinish); });
     $("prevtask").addEventListener("click", function () { if (curEx > 0) load(curEx - 1); });
     $("nexttask").addEventListener("click", function () { if (curEx < EX.length - 1) load(curEx + 1); });
