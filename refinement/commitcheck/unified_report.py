@@ -125,7 +125,7 @@ def build_pair(d, idx, jhome, out_dir):
         if not t:
             continue
         to, tn = [x - 1 for x in t["old"]["lines"]], [x - 1 for x in t["new"]["lines"]]
-        runs.append({"label": fmt(r["inputs"]), "src": r["source"], "differs": r["differs"], "hunk": r.get("hunk"),
+        runs.append({"label": fmt(r["inputs"]), "inputs": r["inputs"], "src": r["source"], "differs": r["differs"], "hunk": r.get("hunk"),
                      "hidden": bool(r.get("hidden")),
                      "to": to, "tn": tn, "so": slicer.dynamic_slice(a, to), "sn": slicer.dynamic_slice(b, tn),
                      "ret_old": t["old"].get("ret"), "ret_new": t["new"].get("ret"),
@@ -203,16 +203,31 @@ def build_pair(d, idx, jhome, out_dir):
         cards.append(f"""<div class="hk {hk['role']}" data-hk="{k}" role="button" tabindex="0" title="{h(hk['label'])}">
 <div class="hkd"><div><span class="side">old</span>{code_lines(hk['old'])}</div><div><span class="side">new</span>{code_lines(hk['new'])}</div></div>
 {f'<div class="evs">{"".join(ev)}</div>' if ev else ""}</div>""")
-    ex_chips = "".join(f"<span class='ev run{' df' if runs[j]['differs'] else ''}' role='button' tabindex='0' data-act='run' data-run='{j}' title='{h(src_title(runs[j]['src']))}'>"
-                       f"<code>{h(runs[j]['label'])}</code>{out_text(runs[j]['ret_old'], runs[j]['ret_new'], runs[j]['differs'])}</span>"
-                       for j in example_runs)
-    if ex_chips:
-        ex_chips = f"<span class='exh'>Inputs</span>{ex_chips}"
-    if hidden_runs:
-        hid = "".join(f"<span class='ev run hid df' hidden role='button' tabindex='0' data-act='run' data-run='{j}' title='per-change counterexample, not produced by ARDiff'>"
-                      f"<span class='evk'>missed by ARDiff</span><code>{h(runs[j]['label'])}</code>"
-                      f"{out_text(runs[j]['ret_old'], runs[j]['ret_new'], True)}</span>" for j in hidden_runs)
-        ex_chips += (f"<button type='button' class='showmiss' aria-pressed='false'>show inputs ARDiff missed ({len(hidden_runs)})</button>{hid}")
+    # the inputs as a table, like the playground: one column per parameter, then old and new; the inputs on which
+    # the versions differ come first and the others are folded away
+    def in_row(j, hidden=False):
+        r = runs[j]
+        note = "missed by ARDiff" if hidden else ("differ" if r["differs"] else "")
+        cls = "ev run" + (" df" if r["differs"] else " sm") + (" hid" if hidden else "")
+        title = "per-change counterexample, not produced by ARDiff" if hidden else src_title(r["src"])
+        return (f"<tr class='{cls}'{' hidden' if hidden else ''} role='button' tabindex='0' data-act='run' data-run='{j}' title='{h(title)}'>"
+                + "".join(f"<td>{h(semview._fmt(r['inputs'].get(q)))}</td>" for q in in_params)
+                + f"<td class='res'>{h(r['ret_old'])}</td><td class='res{' hl' if r['differs'] else ''}'>{h(r['ret_new'])}</td>"
+                + f"<td class='mk'>{note}</td></tr>")
+    ex_chips = ""
+    if example_runs or hidden_runs:
+        in_params = list(runs[(example_runs or hidden_runs)[0]]["inputs"])
+        order = sorted(example_runs, key=lambda j: not runs[j]["differs"])
+        n_same = sum(1 for j in order if not runs[j]["differs"])
+        fold = 0 < n_same < len(order)
+        ex_chips = (f"<table class='intab{' fold' if fold else ''}'><caption>Inputs</caption><thead><tr>"
+                    + "".join(f"<th>{h(q)}</th>" for q in in_params)
+                    + "<th class='res'>old</th><th class='res'>new</th><th></th></tr></thead><tbody>"
+                    + "".join(in_row(j) for j in order) + "".join(in_row(j, True) for j in hidden_runs) + "</tbody></table>")
+        if fold:
+            ex_chips += f"<button type='button' class='insmore' data-n='{n_same}'>show the inputs with the same result ({n_same})</button>"
+        if hidden_runs:
+            ex_chips += f"<button type='button' class='showmiss' aria-pressed='false'>show inputs ARDiff missed ({len(hidden_runs)})</button>"
     tl = "".join(f"<button type='button' class='it {'ok' if it['status'] == 'UNSATISFIABLE' else ''}' data-it='{it['i']}' "
                  f"title='{h(it['status'])}'>{it['i']}</button>" for it in iters)
     vcls = {"EQUIVALENT": "eq", "NOT EQUIVALENT": "neq"}.get
@@ -223,7 +238,7 @@ def build_pair(d, idx, jhome, out_dir):
     return f"""<section class="pair" id="{uid}" data-v="{vkey}">
 <div class="ph"><h2>{h(pair_name(d))}</h2>
 <span class="chip {vcls(ardiff, 'unk')}">ARDiff: {h(ardiff)}</span><a class="rawl" href="raw.html#{uid}" target="ardiff-raw">ARDiff raw output ↗</a></div>
-<div class="cards">{''.join(c for c in cards if not c.startswith('<div class="hk')) or ("" if cards else "<p class='muted'>no changed statements</p>")}{f'<div class="exs">{ex_chips}</div>' if ex_chips else ""}</div>
+<div class="cards">{''.join(c for c in cards if not c.startswith('<div class="hk')) or ("" if cards else "<p class='muted'>no changed statements</p>")}{f'<div class="ins">{ex_chips}</div>' if ex_chips else ""}</div>
 <div class="sech">Execution view</div>
 <div class="svw"><table><tr><th></th><th></th><th>old</th><th></th><th></th><th>new</th></tr>{''.join(trs)}</table><svg class="ov" aria-hidden="true"></svg></div>
 <div class="bar"><span class="mode"></span><button type="button" class="tg" hidden>all steps</button></div>
@@ -327,6 +342,11 @@ root.querySelectorAll(".ev.run").forEach(function(c){ var go=function(e){ e.stop
 root.querySelectorAll(".hk").forEach(function(c){ c.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); c.click(); } }); });
 root.querySelectorAll(".it").forEach(function(b){ b.addEventListener("click", function(){ st.it=(st.it===+b.dataset.it)?null:+b.dataset.it; st.run=null; paint(); }); });
 root.querySelector(".tg").addEventListener("click", function(){ st.all=!st.all; paint(); });
+var im=root.querySelector(".insmore"); if(im) im.addEventListener("click", function(){
+  var t=root.querySelector(".intab"), open=t.classList.toggle("fold")===false;
+  im.textContent=open?"hide the inputs with the same result":"show the inputs with the same result ("+im.dataset.n+")";
+  if(!open && st.run!==null && !D.runs[st.run].differs){ st.run=null; paint(); }
+});
 var sm=root.querySelector(".showmiss"); if(sm) sm.addEventListener("click", function(){
   var on=sm.getAttribute("aria-pressed")!=="true"; sm.setAttribute("aria-pressed", on?"true":"false");
   root.querySelectorAll(".ev.run.hid").forEach(function(c){ c.hidden=!on; });
@@ -384,6 +404,25 @@ code{font-family:var(--mono);font-size:12.5px}.muted{color:var(--muted)}.hl{colo
 .hkd>div:first-child .side{color:var(--neq);font-weight:600}.hkd>div:nth-child(2) .side{color:var(--eq);font-weight:600}
 .hkd{display:grid;gap:2px;font-size:12.5px}.hkd .side{display:inline-block;width:32px;font-size:11px;color:var(--muted)}
 .evs,.exs{display:flex;flex-direction:column;gap:4px}.exs{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
+.ins{grid-column:1/-1;overflow-x:auto}
+.intab{border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.intab caption{caption-side:top;text-align:left;font-family:var(--sans);font-size:11px;line-height:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding-bottom:4px}
+.intab th{font-family:var(--sans);font-size:11.5px;font-weight:500;color:var(--muted);text-align:right;padding:2px 10px;border-bottom:1px solid var(--rule)}
+.intab td{text-align:right;padding:2px 10px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.intab th.res,.intab td.res{border-left:1px solid var(--rule)}
+.intab td.mk{font-family:var(--sans);font-size:11px;color:var(--neq);text-align:left;border-bottom:none}
+.intab th:last-child{border-bottom:none}
+.intab tr.ev{display:table-row;padding:0;background:none;box-shadow:none;cursor:pointer;font-size:12px}
+.intab tr.ev.df{box-shadow:none}.intab tr.ev[aria-pressed="true"]{outline:none}
+.intab tr.ev:hover td:not(.mk){background:var(--flowsoft)}
+.intab tr.ev.df td:first-child{box-shadow:inset 3px 0 0 var(--neq)}
+.intab tr.ev[aria-pressed="true"] td:not(.mk){background:var(--flowsoft);font-weight:600}
+.intab tr.ev[aria-pressed="true"] td:first-child{box-shadow:inset 3px 0 0 var(--flow)}
+.intab td.hl{color:var(--neq)}
+.intab.fold tr.sm:not([aria-pressed="true"]){display:none}
+.insmore{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:none;padding:3px 0 0;cursor:pointer;text-decoration:underline;display:block}
+.ins .showmiss{font:inherit;font-size:11.5px;color:var(--unk);background:var(--panel);border:1px dashed var(--unk);border-radius:6px;padding:1px 8px;cursor:pointer;margin-top:6px}
+.ins .showmiss[aria-pressed="true"]{border-style:solid}
 .exs .showmiss{font:inherit;font-size:11.5px;color:var(--unk);background:var(--panel);border:1px dashed var(--unk);border-radius:6px;padding:1px 8px;cursor:pointer}
 .exs .showmiss[aria-pressed="true"]{border-style:solid}
 .exs .exh{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}.ev.run.df{box-shadow:inset 3px 0 0 var(--neq)}
