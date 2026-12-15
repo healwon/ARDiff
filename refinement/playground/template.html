@@ -117,7 +117,7 @@ body.evalpage #bar .slb,body.evalpage #lg span:nth-child(-n+3),body.evalpage #lg
 body.rawmode #chips,body.rawmode #ins,body.rawmode #svw,body.rawmode #bar,body.rawmode #lg,body.rawmode .lite .rawb{display:none}
 .rawtests,.lite pre.raw{font-variant-ligatures:none}
 body.rawmode .rawtests{display:block}body.rawmode .lite pre.raw{max-height:70vh}
-.ln-del,.ln-add{background:var(--chg)}
+.ln-del{background:var(--del)}.ln-add{background:var(--add)}
 /* evaluation tasks (eval.html) */
 .timeup{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
 .timeup .box{max-width:420px;padding:24px 28px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--fg);font-size:15px;line-height:1.6;text-align:center}
@@ -178,9 +178,9 @@ svg.ov .dep{stroke-width:1.5}
 .split:focus-visible{outline:none}
 body.splitting{cursor:col-resize;user-select:none}
 @media(max-width:980px){.split{display:none}}
-body.uni .left>.ed:first-child{display:none}
-.CodeMirror .dm{width:13px}.dmk{font-family:var(--mono);font-weight:700;text-align:center}.dmk.sgp{color:var(--eq)}
-.udel{font-family:var(--mono)}.udel .ur{display:flex;background:var(--chg)}
+body.uni .left>.sech+.ed{display:none}
+.CodeMirror .dm{width:13px}.dmk{font-family:var(--mono);font-weight:700;text-align:center}.dmk.sgp{color:var(--eq)}.dmk.sgm{color:var(--neq)}
+.udel{font-family:var(--mono)}.udel .ur{display:flex;background:var(--del)}
 .udel .ug{flex:none;box-sizing:border-box;display:flex;justify-content:flex-end;background:var(--panel);border-right:1px solid var(--rule)}
 .udel .ug .sgm{width:13px;text-align:center;font-weight:700;color:var(--neq)}
 .udel .uc{white-space:pre;padding:0 4px;color:var(--muted);overflow:hidden}
@@ -194,6 +194,9 @@ body.uni .ed label .ulg{display:inline}body.uni .ed label .lgd{display:none}
 .intab caption{line-height:16px;padding-bottom:4px}
 .right>#lite{grid-column:1;align-self:start}.right>#ins{grid-column:2;align-self:start}.right>#lite[hidden]+#ins{grid-column:1/-1}
 @media(max-width:980px){.right>#lite,.right>#ins{grid-column:1/-1}}.right>#task{order:1}
+/* section headings, like the caption of the inputs */
+.sech{font-family:var(--sans);font-size:11px;line-height:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:-8px}
+.left>.sech{order:2;grid-column:1/-1}body.rawmode #svwh,#svwh:has(+ #svw[hidden]){display:none}
 .left>.ed{order:2;align-content:start}.left>.note{order:3;grid-column:1/-1;margin:0}
 .insmore{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:none;padding:3px 0 0;cursor:pointer;text-decoration:underline;display:block}
 .ed label .lgd{font-weight:400;letter-spacing:0;margin-left:10px}.ed label .lgd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--rule)}
@@ -250,6 +253,7 @@ body.uni .ed label .ulg{display:inline}body.uni .ed label .lgd{display:none}
 </div>
 <div class="main">
   <div class="left">
+    <div class="sech" id="edh">Editor view</div>
     <div class="ed"><label for="old">old version</label><textarea id="old"></textarea><div class="split" id="split" role="separator" aria-orientation="vertical" tabindex="0" title="drag to resize old and new; double-click to reset"></div></div>
     <div class="ed"><label for="new">new version</label><textarea id="new"></textarea></div>
     <p class="note">The first method of each class is compared. Supported: int / double / boolean parameters, assignments, if / else, for / while / do,
@@ -262,6 +266,7 @@ body.uni .ed label .ulg{display:inline}body.uni .ed label .lgd{display:none}
     <div id="err" class="err" hidden></div>
     <div class="lite" id="lite" hidden></div>
     <div class="ins" id="ins"></div>
+    <div class="sech" id="svwh">Execution view</div>
     <div class="svw" id="svw"><table id="tbl"></table><svg class="ov" aria-hidden="true"></svg></div>
     <div class="bar" id="bar"></div>
     <pre class="rawtests" id="rawtests"></pre>
@@ -305,7 +310,7 @@ var KO = {
   "matters only together with": "다음 변경과 함께일 때만 의미 있음", "cannot be tried alone": "따로 시험할 수 없음",
   "matters only together with other changes": "다른 변경과 함께일 때만 의미 있음", "execution of the selected input": "선택한 입력의 실행 흐름", "runs diverge": "실행이 갈라지는 곳",
   "old and new differ": "old와 new가 다름", "old and new give the same results": "old와 new가 같은 결과", " (time limit)": " (시간 제한)",
-  "inputs": "입력", "only in the old version (not editable)": "기존 버전에만 있는 줄 (편집 불가)", "only in the new version": "새 버전에만 있는 줄", "drag to resize old and new; double-click to reset": "끌어서 old와 new의 폭을 조절 · 두 번 누르면 원래대로", "Equivalence checking results": "동치 검사(equivalence checking) 결과", "misses the spec": "spec과 다름", "as the spec": "spec과 같음", "differ": "다름", "same": "같음",
+  "inputs": "입력", "Editor view": "편집기 (editor view)", "Execution view": "실행 흐름 (execution view)", "only in the old version (not editable)": "기존 버전에만 있는 줄 (편집 불가)", "only in the new version": "새 버전에만 있는 줄", "drag to resize old and new; double-click to reset": "끌어서 old와 new의 폭을 조절 · 두 번 누르면 원래대로", "Equivalence checking results": "동치 검사(equivalence checking) 결과", "misses the spec": "spec과 다름", "as the spec": "spec과 같음", "differ": "다름", "same": "같음",
   "show only lines that affect the result": "반환값에 영향 주는 줄만 보기", "dim the lines that do not affect the returned value": "반환값에 영향을 주지 않는 줄을 흐리게 표시",
   "no difference": "차이 없음", "difference": "차이 있음", "not decided yet": "알 수 없음", "refine L{0}": "L{0} 구체화",
   "click a line to see where its values come from, or a variable to see all its values": "줄을 누르면 그 값이 어디서 왔는지, 변수를 누르면 그 변수의 값이 모두 보여요", "line only in old": "old에만 있는 줄", "line only in new": "new에만 있는 줄", "value written by a line (click a line)": "그 줄이 쓴 값 (줄을 누르면 표시)",
@@ -420,7 +425,7 @@ var cmOld, cmNew, res = null, st = {hk: null, run: null, dep: null, slice: true}
 function mk(id) {
   var ta = $(id);
   if (window.CodeMirror) {
-    var cm = CodeMirror.fromTextArea(ta, {mode: "text/x-java", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity});
+    var cm = CodeMirror.fromTextArea(ta, {mode: "text/x-java", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, gutters: ["CodeMirror-linenumbers", "dm"]});
     cm.on("change", schedule);
     return cm;
   }
@@ -588,15 +593,16 @@ function lineDiffMarks() {
   var a = cmOld.getValue().split("\n"), b = cmNew.getValue().split("\n");
   var ops = Engine.lcsOps(a.map(key), b.map(key));
   ops.forEach(function (o) {
-    if (o[0] === "-") { marks.push([cmOld, o[1], "ln-del"]); cmOld.addLineClass(o[1], "background", "ln-del"); }
-    else if (o[0] === "+") { marks.push([cmNew, o[2], "ln-add"]); cmNew.addLineClass(o[2], "background", "ln-add"); if (UNI) uniSign(o[2]); }
+    if (o[0] === "-") { marks.push([cmOld, o[1], "ln-del"]); cmOld.addLineClass(o[1], "background", "ln-del"); gutterSign(cmOld, o[1], true); }
+    else if (o[0] === "+") { marks.push([cmNew, o[2], "ln-add"]); cmNew.addLineClass(o[2], "background", "ln-add"); gutterSign(cmNew, o[2], false); }
   });
   if (UNI) uniDeleted(ops, a, b.length);
 }
 // ---- narrow screen, task page: one editor. The old version is not shown next to the new one; the lines only it has
 // appear inside the new version's editor, read-only, before the place where they were, with a − ; new lines carry a +
 var UNI = false, uniWidgets = [];
-function uniSign(line) { var e = document.createElement("div"); e.className = "dmk sgp"; e.textContent = "+"; cmNew.setGutterMarker(line, "dm", e); }
+// the − or + before a changed line of an editor
+function gutterSign(cm, line, minus) { if (!cm.setGutterMarker) return; var e = document.createElement("div"); e.className = "dmk " + (minus ? "sgm" : "sgp"); e.textContent = minus ? "−" : "+"; cm.setGutterMarker(line, "dm", e); }
 function uniDeleted(ops, a, nNew) {
   var gw = cmNew.getGutterElement().offsetWidth, k = 0;
   while (k < ops.length) {
@@ -619,7 +625,6 @@ function setUni(on) {
   on = !!on && !!EVAL; if (on === UNI && document.body.classList.contains("uni") === on) return;
   UNI = on; document.body.classList.toggle("uni", on);
   if (!cmNew || !cmNew.setOption) return;
-  cmNew.setOption("gutters", on ? ["CodeMirror-linenumbers", "dm"] : ["CodeMirror-linenumbers"]);
   clearMarks(); lineDiffMarks();
   cmOld.refresh(); cmNew.refresh();
 }
@@ -977,7 +982,7 @@ function vcls(v) { var n = String(v).replace(/\[.*$/, ""); return st.vcol && n i
 
 function cell(side, ln) { return document.querySelector("#tbl td." + side + "[data-" + side.toLowerCase() + "='" + ln + "']"); }
 function clearSvg() { var s = document.querySelector("svg.ov"); while (s.firstChild) s.removeChild(s.firstChild); }
-function clearMarks() { marks.forEach(function (m) { m[0].removeLineClass(m[1], "background", m[2]); }); marks = []; uniWidgets.forEach(function (w) { w.clear(); }); uniWidgets = []; if (cmNew && cmNew.clearGutter) cmNew.clearGutter("dm"); }
+function clearMarks() { marks.forEach(function (m) { m[0].removeLineClass(m[1], "background", m[2]); }); marks = []; uniWidgets.forEach(function (w) { w.clear(); }); uniWidgets = []; [cmOld, cmNew].forEach(function (c) { if (c && c.clearGutter) c.clearGutter("dm"); }); }
 
 function paint() {
   if (!res || res.error) return;
@@ -1402,11 +1407,12 @@ function load(i) {
 function applyLang() {
   document.documentElement.lang = LANG;
   $("lite").setAttribute("data-h", tr("Equivalence checking results"));
+  ["edh", "svwh"].forEach(function (k) { var e = $(k); e.textContent = tr(e.textContent.trim()); });
   var lg = $("lg"); if (lg) lg.querySelectorAll("span").forEach(function (sp) { var i = sp.querySelector("i"); var txt = sp.textContent.slice(i ? sp.textContent.indexOf(i.textContent) + i.textContent.length : 0).trim(); sp.innerHTML = ""; if (i) sp.appendChild(i); sp.appendChild(document.createTextNode(tr(txt))); });
   var note = document.querySelector(".left .note"); if (note) note.textContent = tr(note.textContent.replace(/\s+/g, " ").trim());
   var tn = document.querySelector(".top .note"); if (tn) tn.textContent = tr(tn.textContent.trim());
   var tl = document.querySelector(".top label"); if (tl) tl.textContent = tr(tl.textContent.trim());
-  ["old", "new"].forEach(function (k) { var l = document.querySelector("label[for=" + k + "]"); if (l) l.innerHTML = esc(tr(l.textContent.trim())) + "<span class='lgd'><i style='background:var(--chg)'></i>" + esc(tr("lines only in the " + k + " version")) + "</span>"; });
+  ["old", "new"].forEach(function (k) { var l = document.querySelector("label[for=" + k + "]"); if (l) l.innerHTML = esc(tr(l.textContent.trim())) + "<span class='lgd'><i style='background:var(--" + (k === "old" ? "del" : "add") + ")'></i>" + esc(tr("lines only in the " + k + " version")) + "</span>"; });
   document.querySelector(".top .sp").insertAdjacentHTML("afterend", "<span class='mode lang' role='group' aria-label='language'><button type='button' data-lang='en' aria-pressed='" + (LANG === "en") +
     "'>EN</button><button type='button' data-lang='ko' aria-pressed='" + (LANG === "ko") + "'>한국어</button></span>");
   document.querySelectorAll(".top .lang button").forEach(function (b) { b.addEventListener("click", function () {
@@ -1440,8 +1446,8 @@ window.addEventListener("load", function () {
     document.querySelector(".top .note").textContent = tr("fix the new version so that it behaves like the old one");
     if (LANG === "ko") $("start").innerHTML = KO_START;
     if (cmOld.setOption) cmOld.setOption("readOnly", true);
-    document.querySelector("label[for=old]").innerHTML = esc(tr("old version (fixed)")) + "<span class='lgd'><i style='background:var(--chg)'></i>" + esc(tr("lines only in the old version")) + "</span>";
-    document.querySelector("label[for=new]").innerHTML = esc(tr("new version (edit this)")) + "<span class='lgd'><i style='background:var(--chg)'></i>" + esc(tr("lines only in the new version")) + "</span>" +
+    document.querySelector("label[for=old]").innerHTML = esc(tr("old version (fixed)")) + "<span class='lgd'><i style='background:var(--del)'></i>" + esc(tr("lines only in the old version")) + "</span>";
+    document.querySelector("label[for=new]").innerHTML = esc(tr("new version (edit this)")) + "<span class='lgd'><i style='background:var(--add)'></i>" + esc(tr("lines only in the new version")) + "</span>" +
       "<span class='ulg'><b class='sgm'>−</b>" + esc(tr("only in the old version (not editable)")) + " &nbsp; <b class='sgp'>+</b>" + esc(tr("only in the new version")) + "</span>";
     sel.innerHTML = EX.map(function (e, i) { return "<option value='" + i + "'>" + posLabel(i) + ". " + esc(ttitle(EVAL[e.name])) + "</option>"; }).join("");
     sel.addEventListener("change", function () { load(+sel.value); });
