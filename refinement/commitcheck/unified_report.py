@@ -5,7 +5,7 @@ structural diff (difftastic) - old/new correspondence - execution flow (JDI trac
 counterexamples confirmed by running the code).
 
 usage: unified_report.py OUT.html PAIR_DIR...      (ARDiff runs made by ardiff-workflow.sh / commit_check.py)
-Writes OUT.html plus viewers/<pair>.html (refinement viewer) and raw.html (ARDiff's own output) next to it.
+Writes OUT.html and raw.html (ARDiff's own output) next to it. Only ARDiff's final result is shown, not its refinement steps.
 """
 import html, json, os, re, subprocess, sys
 
@@ -159,13 +159,7 @@ def build_pair(d, idx, jhome, out_dir):
     per_change = "NOT EQUIVALENT" if any_break else ("EQUIVALENT" if hunks and all(x["role"] in ("id", "ctx", "nof", "cmp") for x in hunks) else "?")
     run_diff = n_diff > 0
 
-    # refinement viewer for this pair
-    vrel = None
-    if os.path.isdir(os.path.join(d, "iterations")):
-        os.makedirs(os.path.join(out_dir, "viewers"), exist_ok=True)
-        target = os.path.join(out_dir, "viewers", f"{idx:02d}.html")
-        p = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "build_viewer.py"), target, d], capture_output=True, text=True)
-        vrel = f"viewers/{idx:02d}.html" if p.returncode == 0 else None
+    # only ARDiff's final result is shown: no refinement steps, no refinement viewer
 
     got = semview.difft_rows(old_src, new_src)
     rows, lch, rch = got or semview.fallback_rows(old_src, new_src)
@@ -175,9 +169,9 @@ def build_pair(d, idx, jhome, out_dir):
         rc = "chg" if r is not None and rch.get(r) else ""
         lt = semview._stmt_html(a[l], lch.get(l), "del") if l is not None else ""
         rt = semview._stmt_html(b[r], rch.get(r), "add") if r is not None else ""
-        trs.append(f'<tr data-row="{row}"><td class="n">{"" if l is None else l + 1}</td><td class="g"></td>'
+        trs.append(f'<tr data-row="{row}"><td class="n">{"" if l is None else l + 1}</td><td class="g">{'<span class="sg sgm">−</span>' if lc else ''}</td>'
                    f'<td class="c L {lc}{" gap" if l is None else ""}" data-l="{"" if l is None else l + 1}">{lt}<span class="val"></span></td>'
-                   f'<td class="n">{"" if r is None else r + 1}</td><td class="g"></td>'
+                   f'<td class="n">{"" if r is None else r + 1}</td><td class="g">{'<span class="sg sgp">+</span>' if rc else ''}</td>'
                    f'<td class="c R {rc}{" gap" if r is None else ""}" data-r="{"" if r is None else r + 1}">{rt}<span class="val"></span></td></tr>')
 
     def code_lines(ls):
@@ -187,7 +181,7 @@ def build_pair(d, idx, jhome, out_dir):
     for k, hk in enumerate(hunks):
         ev = []
         for s in hk["sup"]:
-            it = f"<span class='itg'>iter {s['it']}</span>" if s["it"] is not None else ""
+            it = ""
             ev.append(f"<span class='ev sup' data-act='proof' data-hk='{k}'><span class='evk'>relies on</span><code>{h(s['text'])}</code>{it}</span>")
         for j in hk["runs"]:
             r = runs[j]
@@ -229,18 +223,18 @@ def build_pair(d, idx, jhome, out_dir):
     return f"""<section class="pair" id="{uid}" data-v="{vkey}">
 <div class="ph"><h2>{h(pair_name(d))}</h2>
 <span class="chip {vcls(ardiff, 'unk')}">ARDiff: {h(ardiff)}</span><a class="rawl" href="raw.html#{uid}" target="ardiff-raw">ARDiff raw output ↗</a></div>
-<div class="tl"><span class="muted">ARDiff refinement</span>{tl}{f"<a class='vw' href='{vrel}'>open refinement viewer</a>" if vrel else ""}</div>
-<div class="cards">{''.join(cards) or "<p class='muted'>no changed statements</p>"}{f'<div class="exs">{ex_chips}</div>' if ex_chips else ""}</div>
+<div class="cards">{''.join(c for c in cards if not c.startswith('<div class="hk')) or ("" if cards else "<p class='muted'>no changed statements</p>")}{f'<div class="exs">{ex_chips}</div>' if ex_chips else ""}</div>
+<div class="sech">Execution view</div>
 <div class="svw"><table><tr><th></th><th></th><th>old</th><th></th><th></th><th>new</th></tr>{''.join(trs)}</table><svg class="ov" aria-hidden="true"></svg></div>
 <div class="bar"><span class="mode"></span><button type="button" class="tg" hidden>all steps</button></div>
-<div class="lg"><span><i class="k selc"></i>change</span><span><i class="k sels"></i>shared code it relies on</span><span><i class="k lk"></i>relies on</span>
-<span><i class="k ref"></i>made concrete by ARDiff</span><span><i class="k fl"></i>execution (steps that reach the result)</span><span><i class="k dv"></i>runs diverge</span></div>
+<div class="lg"><span><i class="k sgm" style="width:auto;height:auto;font-style:normal;font-weight:700">−</i>line only in old</span><span><i class="k sgp" style="width:auto;height:auto;font-style:normal;font-weight:700">+</i>line only in new</span>
+<span><i class="k fl"></i>execution (steps that reach the result)</span><span><i class="k dv"></i>runs diverge</span></div>
 <script>(function(){{var D={json.dumps(data)},root=document.getElementById("{uid}");{JS}}})();</script></section>"""
 
 
 JS = r"""
 var svg=root.querySelector("svg.ov"), wrap=root.querySelector(".svw"), NS="http://www.w3.org/2000/svg";
-var st={hk:0, run:null, it:null, all:false};
+var st={hk:null, run:null, it:null, all:false};   // no change cards: nothing is selected, the code shows the plain diff until an input is picked
 function cell(side, ln){ return root.querySelector('td.'+side+'[data-'+side.toLowerCase()+'="'+ln+'"]'); }
 function rect(td){ var s=td.querySelector(".st"); return (s&&s.textContent.trim()?s:td).getBoundingClientRect(); }
 function el(n,a){ var e=document.createElementNS(NS,n); for(var k in a) e.setAttribute(k,a[k]); return e; }
@@ -250,7 +244,9 @@ function curve(A,B,W,bendBase,cls,mk,label){
   var sx=wrap.scrollLeft, sy=wrap.scrollTop;   // the svg scrolls with the table: measure in content coordinates
   var xa=ra.left-W.left-7+sx, xb=rb.left-W.left-5+sx, ya=ra.top+ra.height/2-W.top+sy+(back?-4:4), yb=rb.top+rb.height/2-W.top+sy+(back?4:-4);
   var near=!back && (+B.parentNode.dataset.row - +A.parentNode.dataset.row)===1;
-  var bend=near?14:bendBase+Math.min(50,Math.abs(yb-ya)/4), cx=Math.max(3,Math.min(xa,xb)-bend);
+  // a curve bends to the left, but not past the sign column of its side (it would run over the line numbers)
+  var lim=A.getBoundingClientRect().left-W.left+sx-15, want=Math.min(xa,xb)-(near?14:bendBase+Math.min(50,Math.abs(yb-ya)/4)), cx=Math.max(lim,want);
+  if(want<lim && cls==="lk") label="";
   svg.appendChild(el("path",{d:"M"+xa+","+ya+" C"+cx+","+ya+" "+cx+","+yb+" "+xb+","+yb,"class":cls+(back?" back":""),"marker-end":"url(#"+mk+")"}));
   if(label){ var t=el("text",{x:cx-3,y:(ya+yb)/2+3,"class":cls+"t","text-anchor":"end"}); t.textContent=label; svg.appendChild(t); }
 }
@@ -348,14 +344,14 @@ paint();
 CSS = """
 :root{--bg:#f6f6f3;--panel:#fff;--fg:#1d2128;--muted:#5f6670;--rule:#dcdcd6;--eq:#2a7d4f;--neq:#b8432f;--unk:#9a6d12;
 --id:#2a7d4f;--idsoft:#e4f2e9;--ctx:#2f62a8;--ctxsoft:#e3ecf8;--brk:#b8432f;--brksoft:#f8e4df;--nof:#7b7f87;--nofsoft:#eeeeec;
---cmp:#0f7c86;--cmpsoft:#dff2f3;--sup:#c08a1c;--supsoft:#fbf0d6;--flow:#6b3fb3;--flowsoft:#efe6fb;--add:#e6f3ea;--del:#f9e7e3;
+--cmp:#0f7c86;--cmpsoft:#dff2f3;--sup:#c08a1c;--supsoft:#fbf0d6;--flow:#6b3fb3;--flowsoft:#efe6fb;--add:#e6f3ea;--del:#f9e7e3;--chg:#dcf1fc;
 --sans:"IBM Plex Sans","Helvetica Neue",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121417;--panel:#1a1d22;--fg:#e4e6ea;--muted:#9aa1ab;--rule:#2c3038;
 --eq:#5cc18a;--neq:#ee7a64;--unk:#e0b04a;--id:#5cc18a;--idsoft:#18301f;--ctx:#7aa7ea;--ctxsoft:#1a2a40;--brk:#ee7a64;--brksoft:#3a1f1a;
---nof:#9aa1ab;--nofsoft:#24272d;--cmp:#4fc0c9;--cmpsoft:#14313a;--sup:#e8b84e;--supsoft:#352a12;--flow:#b892f0;--flowsoft:#2e2342;--add:#163020;--del:#3a1d19;color-scheme:dark}}
+--nof:#9aa1ab;--nofsoft:#24272d;--cmp:#4fc0c9;--cmpsoft:#14313a;--sup:#e8b84e;--supsoft:#352a12;--flow:#b892f0;--flowsoft:#2e2342;--add:#163020;--del:#3a1d19;--chg:#12303f;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121417;--panel:#1a1d22;--fg:#e4e6ea;--muted:#9aa1ab;--rule:#2c3038;--eq:#5cc18a;--neq:#ee7a64;--unk:#e0b04a;
 --id:#5cc18a;--idsoft:#18301f;--ctx:#7aa7ea;--ctxsoft:#1a2a40;--brk:#ee7a64;--brksoft:#3a1f1a;--nof:#9aa1ab;--nofsoft:#24272d;--cmp:#4fc0c9;--cmpsoft:#14313a;
---sup:#e8b84e;--supsoft:#352a12;--flow:#b892f0;--flowsoft:#2e2342;--add:#163020;--del:#3a1d19;color-scheme:dark}
+--sup:#e8b84e;--supsoft:#352a12;--flow:#b892f0;--flowsoft:#2e2342;--add:#163020;--del:#3a1d19;--chg:#12303f;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5}
 .wrap{max-width:1280px;margin:0 auto;padding-inline:16px;padding-block:24px 64px;display:grid;gap:28px}
 h1{font-size:22px;margin:0}.hd{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}.pgl{color:var(--ctx);font-size:13px}h2{font-size:15px;margin:0;font-family:var(--mono);word-break:break-all}
@@ -378,7 +374,7 @@ code{font-family:var(--mono);font-size:12.5px}.muted{color:var(--muted)}.hl{colo
 .tl .vw{margin-left:10px;color:var(--muted);font-size:12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:8px}
 .hk{display:grid;gap:8px;text-align:left;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;cursor:pointer}
-.hk.cmp{box-shadow:inset 4px 0 0 var(--cmp)}.svw td.selc[data-role=cmp]{background:var(--cmpsoft);box-shadow:inset 3px 0 0 var(--cmp)}
+.hk.cmp{box-shadow:inset 4px 0 0 var(--cmp)}
 .tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tags .num{font-family:var(--mono);font-size:11px;color:var(--muted)}
 .tag{font-family:var(--mono);font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:0 5px;color:var(--muted)}.tag.cmp{border-color:var(--cmp);color:var(--cmp)}.tag.warn{border-color:var(--unk);color:var(--unk)}.tag.ctx{border-color:var(--ctx);color:var(--ctx)}
 .hk.id{box-shadow:inset 4px 0 0 var(--id)}.hk.ctx{box-shadow:inset 4px 0 0 var(--ctx)}.hk.brk{box-shadow:inset 4px 0 0 var(--brk)}.hk.nof,.hk.unk{box-shadow:inset 4px 0 0 var(--nof)}
@@ -398,16 +394,19 @@ code{font-family:var(--mono);font-size:12.5px}.muted{color:var(--muted)}.hl{colo
 .ev.run[aria-pressed="true"]{outline:2px solid var(--flow);outline-offset:-1px}
 .itg{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--sup);border:1px solid var(--sup);border-radius:4px;padding:0 5px}
 .svw{position:relative;overflow-x:auto;border:1px solid var(--rule);border-radius:8px}
-.svw table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12.5px}
+.svw table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px}
 .svw th{font-family:var(--sans);font-size:11.5px;color:var(--muted);font-weight:500;text-align:left;padding:4px 8px;border-bottom:1px solid var(--rule)}
-.svw td{padding:0 8px;line-height:28px;vertical-align:top}.svw td.n{color:var(--muted);text-align:right;width:1%;user-select:none}
-.svw td.g{width:56px;min-width:56px;padding:0}.svw td.c{white-space:pre;width:49%}.svw td.R{border-left:1px solid var(--rule)}
-.svw td.gap{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--rule) 5px 6px)}
-.svw td.L.chg{background:var(--del)}.svw td.R.chg{background:var(--add)}
-.svw span.del{color:var(--neq);font-weight:600}.svw span.add{color:var(--eq);font-weight:600}
-.svw td.fl{background:var(--flowsoft)}.svw td.norun{opacity:.4}
-.svw td.selc[data-role=id]{background:var(--idsoft);box-shadow:inset 3px 0 0 var(--id)}.svw td.selc[data-role=ctx]{background:var(--ctxsoft);box-shadow:inset 3px 0 0 var(--ctx)}
-.svw td.selc[data-role=brk]{background:var(--brksoft);box-shadow:inset 3px 0 0 var(--brk)}.svw td.selc[data-role=nof],.svw td.selc[data-role=unk]{background:var(--nofsoft)}
+.svw td{padding:0 6px;line-height:26px;vertical-align:top}.svw td.n{color:var(--muted);text-align:right;width:1%;user-select:none}
+/* the code view follows the playground's execution view: a changed line has a light sky-blue background and a − (old) or +
+   (new) before it, one line separates old from new before the new version's line numbers, a gap is plain grey, and an
+   executed line carries no background */
+.svw td.g{width:18px;min-width:18px;padding:0}.svw td.c{white-space:pre;width:47%}.svw tr>:nth-child(4){border-left:1px solid var(--rule)}
+.svw td.g .sg{display:block;padding-left:5px;font-weight:700;user-select:none}.svw td.g .sgm,.lg .sgm{color:var(--neq)}.svw td.g .sgp,.lg .sgp{color:var(--eq)}
+.svw td.gap{background:var(--nofsoft)}
+.svw td.L.chg,.svw td.R.chg{background:var(--chg)}
+.svw td.norun{opacity:.4}
+.sech{font-family:var(--sans);font-size:11px;line-height:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:-8px}
+/* the lines of the selected change carry no mark of their own: a changed line is sky blue either way */
 .svw td.sels{background:var(--supsoft);box-shadow:inset 3px 0 0 var(--sup)}.svw td.ref{background:var(--supsoft);outline:2px dashed var(--sup);outline-offset:-2px}
 .svw td.dv{box-shadow:inset 3px 0 0 var(--neq)}
 .svw .val{margin-left:14px;color:var(--flow);font-weight:600;font-family:var(--sans)}
@@ -418,7 +417,7 @@ svg.ov .fl{fill:none;stroke:var(--flow);stroke-width:1.3;opacity:.85}svg.ov .fl.
 .bar .tg{font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:1px 8px;cursor:pointer}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted)}
 .lg .k{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px}
-.lg .selc{background:var(--ctxsoft);box-shadow:inset 3px 0 0 var(--ctx)}.lg .sels{background:var(--supsoft);box-shadow:inset 3px 0 0 var(--sup)}
+.lg .sels{background:var(--supsoft);box-shadow:inset 3px 0 0 var(--sup)}
 .lg .lk{border-top:2px solid var(--sup);height:0;width:16px;border-radius:0}.lg .ref{outline:2px dashed var(--sup);outline-offset:-2px}
 .lg .fl{border-top:2px solid var(--flow);height:0;width:16px;border-radius:0}.lg .dv{box-shadow:inset 3px 0 0 var(--neq)}
 """
@@ -447,7 +446,7 @@ def summary_html():
         e = expected(r["name"])
         ok = "" if not e or r["ardiff"] not in vc else ("<span class='okm'>✓</span>" if e == r["ardiff"] else "<span class='bad'>✗</span>")
         rows.append(f"<tr data-v='{vc.get(r['ardiff'], 'unk')}'><td><a href='#{r['uid']}'>{h(r['name'])}</a></td><td><span class='chip {vc.get(r['ardiff'], 'unk')}'>{h(r['ardiff'])}</span></td>"
-                    f"<td class='num'>{r['iters'] or ''}</td><td>{h(e or '')}</td><td>{ok}</td></tr>")
+                    f"<td>{h(e or '')}</td><td>{ok}</td></tr>")
     filt = ("<div class='flt' role='group' aria-label='filter by ARDiff result'>"
             "<button type='button' data-f='' aria-pressed='true'>all</button>"
             "<button type='button' data-f='neq' aria-pressed='false'>NOT EQUIVALENT</button>"
@@ -460,7 +459,7 @@ bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
 document.querySelectorAll('.sumt tr[data-v], section.pair[data-v]').forEach(function(el){el.hidden=!!f&&el.dataset.v!==f;});
 window.dispatchEvent(new Event('resize'));});});})();</script>"""
     return (f"<section class='sum'><div class='ph'>{chips}</div>{filt}<div class='sumt'><table><tr><th>pair</th><th>ARDiff</th>"
-            f"<th>refinement iterations</th><th>expected (folder name)</th><th></th></tr>{''.join(rows)}</table></div></section>{script}")
+            f"<th>expected (folder name)</th><th></th></tr>{''.join(rows)}</table></div></section>{script}")
 
 
 def main():
