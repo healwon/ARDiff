@@ -147,6 +147,21 @@ body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mod
 .task .tutnote{padding:6px 10px;border-radius:6px;background:var(--flowsoft);border:1px solid var(--flow)}
 .task .tsize{margin-top:4px;font-size:12px}
 .lg .k{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px}
+/* variables keep one color each: in the values written next to the executed lines and in the arrows that show where a value comes from */
+:root{--v0:#1f6fc4;--v1:#a85c08;--v2:#0f7c86;--v3:#a8388f;--v4:#6a6f10;--v5:#8a5a3c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--v0:#7fb2f0;--v1:#e0a050;--v2:#4fc0c9;--v3:#e08ad0;--v4:#c2c660;--v5:#d0a184}}
+:root[data-theme="dark"]{--v0:#7fb2f0;--v1:#e0a050;--v2:#4fc0c9;--v3:#e08ad0;--v4:#c2c660;--v5:#d0a184}
+.vc0{color:var(--v0)}.vc1{color:var(--v1)}.vc2{color:var(--v2)}.vc3{color:var(--v3)}.vc4{color:var(--v4)}.vc5{color:var(--v5)}
+svg.ov .dep.vc0{stroke:var(--v0)}svg.ov .dep.vc1{stroke:var(--v1)}svg.ov .dep.vc2{stroke:var(--v2)}svg.ov .dep.vc3{stroke:var(--v3)}svg.ov .dep.vc4{stroke:var(--v4)}svg.ov .dep.vc5{stroke:var(--v5)}
+svg.ov .deph.vc0{fill:var(--v0)}svg.ov .deph.vc1{fill:var(--v1)}svg.ov .deph.vc2{fill:var(--v2)}svg.ov .deph.vc3{fill:var(--v3)}svg.ov .deph.vc4{fill:var(--v4)}svg.ov .deph.vc5{fill:var(--v5)}
+svg.ov .dep{stroke-width:1.5}
+.svw .val .an,.lg .an{font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--muted)}.svw .val .an b,.lg .an b{font-weight:600}
+/* task page: the side-by-side code shows the execution; a changed line carries only a thin bar (the editors show the diff) */
+body.evalpage .svw td.L.chg,body.evalpage .svw td.R.chg{background:none;box-shadow:inset 2px 0 0 var(--unk)}
+body.evalpage .svw span.del,body.evalpage .svw span.add{color:inherit;font-weight:inherit}
+body:not(.evalpage) .lg .evonly{display:none}
+.insmore{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:none;padding:3px 0 0;cursor:pointer;text-decoration:underline;display:block}
+.ed label .lgd{font-weight:400;letter-spacing:0;margin-left:10px}.ed label .lgd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--rule)}
 </style>
 
 <div class="top">
@@ -191,8 +206,9 @@ body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mod
       by showing visually which change in the code causes the difference, and on which inputs and along which execution path it shows up.</p>
     <ul>
       <li><b>Inputs</b>: example inputs with the results of old and new; the ones where they differ are highlighted.
-        Click one to see, in the side-by-side code, which lines each version runs, and in which order.</li>
-      <li>Clicking a line during a run shows where its values come from.</li>
+        Click one to see, in the side-by-side code, which lines each version runs, and in which order.
+        Next to each line that ran is the value it wrote (or whether its condition held).</li>
+      <li>Clicking a line during a run shows where its values come from, with one color per variable.</li>
     </ul>
     <p>Tasks without the visualization show only the line diff marked in the code, plus the checklist.</p>
   </details>
@@ -219,7 +235,9 @@ body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mod
       <span><i class="k" style="box-shadow:inset 3px 0 0 var(--id);background:var(--idsoft)"></i>no effect on the result</span>
       <span><i class="k" style="box-shadow:inset 3px 0 0 var(--cmp);background:var(--cmpsoft)"></i>matters only together with other changes</span>
       <span><i class="k" style="border-top:2px solid var(--flow);height:0;width:16px;border-radius:0"></i>execution of the selected input</span>
-      <span><i class="k" style="box-shadow:inset 3px 0 0 var(--neq)"></i>runs diverge</span></div>
+      <span><i class="k" style="box-shadow:inset 3px 0 0 var(--neq)"></i>runs diverge</span>
+      <span class="evonly"><i class="k" style="box-shadow:inset 2px 0 0 var(--unk);border-radius:0"></i>changed line</span>
+      <span><i class="k an" style="width:auto;height:auto;margin-right:5px;font-style:normal"><b>x</b> = 1</i>value after the line ran</span></div>
   </div>
 </div>
 
@@ -255,7 +273,9 @@ var KO = {
   "inputs": "입력", "misses the spec": "spec과 다름", "as the spec": "spec과 같음", "differ": "다름", "same": "같음",
   "show only lines that affect the result": "반환값에 영향 주는 줄만 보기", "dim the lines that do not affect the returned value": "반환값에 영향을 주지 않는 줄을 흐리게 표시",
   "no difference": "차이 없음", "difference": "차이 있음", "not decided yet": "알 수 없음", "refine L{0}": "L{0} 구체화",
-  "click a line to see where its values come from": "줄을 누르면 그 값이 어디서 왔는지 보여요", "no code changes": "바뀐 코드 없음", "(none)": "(없음)",
+  "click a line to see where its values come from": "줄을 누르면 그 값이 어디서 왔는지 보여요", "changed line": "바뀐 줄", "value after the line ran": "그 줄을 실행한 뒤의 값",
+  "hide the inputs with the same result": "결과가 같은 입력 숨기기", "show the inputs with the same result ({0})": "결과가 같은 입력 보기 ({0}개)",
+  "lines only in the old version": "기존 버전에만 있는 줄", "lines only in the new version": "새 버전에만 있는 줄", "no code changes": "바뀐 코드 없음", "(none)": "(없음)",
   "running…": "실행 중…", "loading z3…": "z3 불러오는 중…", "unavailable: {0}": "사용할 수 없음: {0}",
   "raw z3 log": "z3 로그 원본", "original ARDiff raw output ↗": "원래 ARDiff 출력 원본 ↗",
   "does not run: {0}": "실행되지 않음: {0}",
@@ -327,8 +347,9 @@ var KO_START = '<h2>Regression Repair Tasks</h2>' +
   '<p><b>목적:</b> 두 코드가 다르다는 것만으로는 어디를 고쳐야 할지 알 수 없습니다. ' +
   '이 실험에서 제시하는 시각화는 코드의 어느 변경이 차이를 만드는지, 그 차이가 어떤 입력에서 어떤 실행 경로로 나타나는지 시각적으로 제시함으로써 수정을 돕는 것을 목표로 합니다.</p><ul>' +
   '<li><b>입력</b>: 예시 입력과 old·new의 결과입니다. 결과가 다른 입력은 강조됩니다. ' +
-  '하나를 누르면 나란히 놓인 코드에서 각 버전이 어떤 줄을 어떤 순서로 실행하는지 보여 줍니다.</li>' +
-  '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 보여 줍니다.</li></ul>' +
+  '하나를 누르면 나란히 놓인 코드에서 각 버전이 어떤 줄을 어떤 순서로 실행하는지 보여 줍니다. ' +
+  '실행된 줄 옆에는 그 줄이 쓴 값(조건이면 참/거짓)이 나옵니다.</li>' +
+  '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 변수마다 다른 색으로 보여 줍니다.</li></ul>' +
   '<p>시각화가 없는 과제는 코드에 표시된 line diff와 체크리스트만 나옵니다.</p></details>' +
   '<button type="button" id="startbtn">시작</button>';
 // English text in, the current language out; {0}, {1}, … are filled with the remaining arguments
@@ -815,15 +836,21 @@ function renderIns() {
   var cx = lite.result && lite.result.counterexample ? JSON.stringify(lite.result.counterexample.inputs) : null;
   if (!runs.length) { $("ins").innerHTML = ""; return; }
   var params = Object.keys(res.inputs[runs[0]]), hasSpec = specValue(res.inputs[runs[0]]) !== undefined;
+  var differs = function (i) { var sp = specValue(res.inputs[i]); return sp !== undefined ? res.full[i] !== sp : res.base[i] !== res.full[i]; };
+  var nSame = runs.filter(function (i) { return !differs(i); }).length, fold = !!EVAL && nSame > 0 && nSame < runs.length;
+  var shown = fold && !st.allIns ? runs.filter(function (i) { return differs(i) || i === st.run; }) : runs;
   $("ins").innerHTML = "<table class='intab'><caption>" + tr("inputs") + "</caption><thead><tr>" +
     params.map(function (p) { return "<th>" + esc(p) + "</th>"; }).join("") + "<th class='res'>old</th>" + (hasSpec ? "<th class='res'>spec</th>" : "") + "<th class='res'>new</th><th></th></tr></thead><tbody>" +
-    runs.map(function (i) {
+    shown.map(function (i) {
       var inp = res.inputs[i], sp = specValue(inp), df = sp !== undefined ? res.full[i] !== sp : res.base[i] !== res.full[i], fromLite = cx && JSON.stringify(inp) === cx;
       return "<tr class='ev" + (df ? " df" : "") + "' role='button' tabindex='0' data-run='" + i + "'" + (fromLite ? " title='counterexample found by ARDiff-lite'" : "") + ">" +
         params.map(function (p) { return "<td>" + esc(inp[p]) + "</td>"; }).join("") +
         "<td class='res'>" + esc(res.base[i]) + "</td>" + (hasSpec ? "<td class='res spv'>" + esc(sp) + "</td>" : "") +
         "<td class='res" + (df ? " hl" : "") + "'>" + esc(res.full[i]) + "</td><td class='mk'>" + (df ? tr("differ") : "") + "</td></tr>";
-    }).join("") + "</tbody></table>";
+    }).join("") + "</tbody></table>" +
+    (fold ? "<button type='button' class='insmore'>" + (st.allIns ? tr("hide the inputs with the same result") : tr("show the inputs with the same result ({0})", runs.length - shown.length)) + "</button>" : "");
+  var more = document.querySelector("#ins .insmore");
+  if (more) more.addEventListener("click", function () { st.allIns = !st.allIns; renderIns(); bind(); paint(); });
 }
 
 function bind() {
@@ -851,6 +878,19 @@ function bind() {
 }
 
 function select(i) { st.run = i; paint(); }
+// a value as shown next to a line: integers as they are, other numbers shortened
+function fmtVal(v) { return typeof v === "number" && !Number.isInteger(v) ? String(+v.toPrecision(6)) : String(v); }
+// one color per variable, the same in old and new: parameters first, then the other variables by name
+function varColors() {
+  var names = [], add = function (n) { if (names.indexOf(n) < 0) names.push(n); };
+  [res.mo, res.mn].forEach(function (m) { m.params.forEach(function (q) { add(q.name); }); });
+  var rest = {};
+  [res.mo, res.mn].forEach(function (m) { var ld = Engine.lineDeps(m); Object.keys(ld).forEach(function (l) { Object.keys(ld[l].w).concat(Object.keys(ld[l].r)).forEach(function (v) { rest[v] = 1; }); }); });
+  Object.keys(rest).sort().forEach(add);
+  var out = {}; names.forEach(function (n, i) { out[n] = i % 6; });
+  return out;
+}
+function vcls(v) { var n = String(v).replace(/\[.*$/, ""); return st.vcol && n in st.vcol ? "vc" + st.vcol[n] : ""; }
 
 function cell(side, ln) { return document.querySelector("#tbl td." + side + "[data-" + side.toLowerCase() + "='" + ln + "']"); }
 function clearSvg() { var s = document.querySelector("svg.ov"); while (s.firstChild) s.removeChild(s.firstChild); }
@@ -891,8 +931,19 @@ function paint() {
   ro.trace.forEach(function (l) { var c = cell("L", l); if (c) c.classList.add("fl"); });
   rn.trace.forEach(function (l) { var c = cell("R", l); if (c) c.classList.add("fl"); });
   document.querySelectorAll("#tbl td.c:not(.fl):not(.gap)").forEach(function (td) { td.classList.add("norun"); });
-  var lo = cell("L", ro.trace[ro.trace.length - 1]), lnn = cell("R", rn.trace[rn.trace.length - 1]);
-  if (lo) lo.querySelector(".val").textContent = "⇒ " + ro.value; if (lnn) lnn.querySelector(".val").textContent = "⇒ " + rn.value;
+  st.vcol = varColors();
+  [["L", ro], ["R", rn]].forEach(function (p) {
+    var per = {};      // line -> the last value of each variable it wrote, and the last outcome of its condition
+    (p[1].notes || []).forEach(function (x) { var e = per[x[0]] = per[x[0]] || {w: {}, order: [], c: null}; if (x[1] === null) e.c = x[2]; else { if (!(x[1] in e.w)) e.order.push(x[1]); e.w[x[1]] = x[2]; } });
+    Object.keys(per).forEach(function (l) {
+      var c = cell(p[0], l), e = per[l]; if (!c) return;
+      var parts = e.order.map(function (v) { return "<b class='" + vcls(v) + "'>" + esc(v) + "</b> = " + esc(fmtVal(e.w[v])); });
+      if (e.c !== null) parts.push(String(e.c));
+      c.querySelector(".val").innerHTML = "<span class='an'>" + parts.join(", ") + "</span>";
+    });
+    var last = cell(p[0], p[1].trace[p[1].trace.length - 1]);
+    if (last) last.querySelector(".val").textContent = "⇒ " + p[1].value;
+  });
   var rowOf = function (side, l) { var c = cell(side, l); return c ? +c.parentNode.dataset.row : -1; };
   var dv = -1; for (var i = 0; i < Math.min(ro.trace.length, rn.trace.length); i++) if (rowOf("L", ro.trace[i]) !== rowOf("R", rn.trace[i])) { dv = i; break; }
   if (dv >= 0) { var x = cell("L", ro.trace[dv]), y = cell("R", rn.trace[dv]); if (x) x.classList.add("dv"); if (y) y.classList.add("dv"); }
@@ -908,7 +959,7 @@ function paint() {
     var dc = cell(st.dep.side, st.dep.line);
     if (dc && dc.classList.contains("fl")) {
       dc.classList.add("depsel");
-      depSources(st.dep.side === "L" ? st.so : st.sn, st.dep.line).forEach(function (l) { var c = cell(st.dep.side, l); if (c) c.classList.add("depsrc"); st.deps.push([st.dep.side, l, st.dep.line]); });
+      depSources(st.dep.side === "L" ? st.so : st.sn, st.dep.line).forEach(function (d) { var c = cell(st.dep.side, d.line); if (c) c.classList.add("depsrc"); st.deps.push([st.dep.side, d.line, st.dep.line, d.v]); });
     } else st.dep = null;
   }
   var sv = specValue(inp), miss = sv !== undefined ? rn.value !== sv : ro.value !== rn.value;
@@ -929,10 +980,10 @@ function steps(m, trace) {
   if (ldCache.m !== m) ldCache = {m: m, d: Engine.lineDeps(m)};
   var ld = ldCache.d, last = {}, lastLine = {}, out = [];
   trace.forEach(function (l, i) {
-    var d = ld[l] || {r: {}, w: {}, parent: null}, data = [], ctl = [];
-    Object.keys(d.r).forEach(function (v) { if (v in last && data.indexOf(last[v]) < 0) data.push(last[v]); });
+    var d = ld[l] || {r: {}, w: {}, parent: null}, data = [], dvar = [], ctl = [];
+    Object.keys(d.r).forEach(function (v) { if (v in last && data.indexOf(last[v]) < 0) { data.push(last[v]); dvar.push(v); } });
     if (d.parent !== null && d.parent in lastLine) ctl.push(lastLine[d.parent]);
-    out.push({line: l, data: data, ctl: ctl});
+    out.push({line: l, data: data, dvar: dvar, ctl: ctl});
     Object.keys(d.w).forEach(function (v) { last[v] = i; });
     lastLine[l] = i;
   });
@@ -941,8 +992,8 @@ function steps(m, trace) {
 // lines whose values flow into line `l` on this run (every time it ran)
 function depSources(ss, l) {
   var src = {};
-  ss.forEach(function (x) { if (x.line === l) x.data.forEach(function (j) { if (ss[j].line !== l) src[ss[j].line] = 1; }); });
-  return Object.keys(src).map(Number);
+  ss.forEach(function (x) { if (x.line === l) x.data.forEach(function (j, k) { if (ss[j].line !== l && !(ss[j].line in src)) src[ss[j].line] = x.dvar[k]; }); });
+  return Object.keys(src).map(function (k) { return {line: +k, v: src[k]}; });
 }
 // the result slice: the lines whose steps the returned value depends on, through data and control
 function resultSlice(ss) {
@@ -959,6 +1010,8 @@ function el(nm, at) { var e = document.createElementNS(NS, nm); for (var k in at
 function rect(td) { var s = td.querySelector(".st"); return (s && s.textContent.trim() ? s : td).getBoundingClientRect(); }
 // running straight on into the next line needs no arrow (the highlighted lines already show it); arrows are kept for
 // entering a branch, skipping lines, leaving a block and loop back-edges
+// the same box, but ending after the value written next to the line, so that an arrow does not run through it
+function rectR(td) { var r = rect(td), v = td.querySelector(".val"); if (!v || !v.textContent) return r; var q = v.getBoundingClientRect(); return {right: Math.max(r.right, q.right), top: r.top, height: r.height}; }
 function indentOf(td) { return (td.textContent.match(/^\s*/) || [""])[0].length; }
 // the next row on that side, skipping alignment gaps (rows where only the other version has a line)
 function fallThrough(A, B) {
@@ -973,14 +1026,17 @@ function draw() {
   svg.setAttribute("width", wrap.scrollWidth); svg.setAttribute("height", wrap.scrollHeight);
   var m = el("marker", {id: "fa", viewBox: "0 0 8 8", refX: "7", refY: "4", markerWidth: "5", markerHeight: "5", orient: "auto-start-reverse"});
   m.appendChild(el("path", {d: "M0,0 L8,4 L0,8 z", "class": "flh"})); var df = el("defs", {}); df.appendChild(m);
-  var md = el("marker", {id: "da", viewBox: "0 0 8 8", refX: "7", refY: "4", markerWidth: "5", markerHeight: "5", orient: "auto-start-reverse"});
-  md.appendChild(el("path", {d: "M0,0 L8,4 L0,8 z", "class": "deph"})); df.appendChild(md); svg.appendChild(df);
+  for (var mi = -1; mi < 6; mi++) {       // one arrow head per variable color, and one without
+    var md = el("marker", {id: "da" + (mi < 0 ? "" : mi), viewBox: "0 0 8 8", refX: "7", refY: "4", markerWidth: "5", markerHeight: "5", orient: "auto-start-reverse"});
+    md.appendChild(el("path", {d: "M0,0 L8,4 L0,8 z", "class": "deph" + (mi < 0 ? "" : " vc" + mi)})); df.appendChild(md);
+  }
+  svg.appendChild(df);
   (st.deps || []).forEach(function (e) {
     var A = cell(e[0], e[1]), B = cell(e[0], e[2]); if (!A || !B) return;
-    var ra = rect(A), rb = rect(B), sx = wrap.scrollLeft, sy = wrap.scrollTop;
+    var ra = rectR(A), rb = rectR(B), sx = wrap.scrollLeft, sy = wrap.scrollTop, vk = vcls(e[3]);
     var xa = ra.right - W.left + 6 + sx, xb = rb.right - W.left + 8 + sx, ya = ra.top + ra.height / 2 - W.top + sy, yb = rb.top + rb.height / 2 - W.top + sy;
     var cx = Math.max(xa, xb) + 14 + Math.min(40, Math.abs(yb - ya) / 5);
-    svg.appendChild(el("path", {d: "M" + xa + "," + ya + " C" + cx + "," + ya + " " + cx + "," + yb + " " + xb + "," + yb, "class": "dep", "marker-end": "url(#da)"}));
+    svg.appendChild(el("path", {d: "M" + xa + "," + ya + " C" + cx + "," + ya + " " + cx + "," + yb + " " + xb + "," + yb, "class": "dep" + (vk ? " " + vk : ""), "marker-end": "url(#da" + (vk ? vk.slice(2) : "") + ")"}));
   });
   [["L", st.to], ["R", st.tn]].forEach(function (p) {
     var side = p[0], q = p[1], edges = {}, order = [];
@@ -1216,7 +1272,7 @@ function load(i) {
 // the static texts of the page in the current language, and the English / 한국어 switch
 function applyLang() {
   document.documentElement.lang = LANG;
-  var lg = $("lg"); if (lg) lg.querySelectorAll("span").forEach(function (sp) { var i = sp.querySelector("i"); var txt = sp.textContent.trim(); sp.innerHTML = ""; if (i) sp.appendChild(i); sp.appendChild(document.createTextNode(tr(txt))); });
+  var lg = $("lg"); if (lg) lg.querySelectorAll("span").forEach(function (sp) { var i = sp.querySelector("i"); var txt = sp.textContent.slice(i ? sp.textContent.indexOf(i.textContent) + i.textContent.length : 0).trim(); sp.innerHTML = ""; if (i) sp.appendChild(i); sp.appendChild(document.createTextNode(tr(txt))); });
   var note = document.querySelector(".left .note"); if (note) note.textContent = tr(note.textContent.replace(/\s+/g, " ").trim());
   var tn = document.querySelector(".top .note"); if (tn) tn.textContent = tr(tn.textContent.trim());
   var tl = document.querySelector(".top label"); if (tl) tl.textContent = tr(tl.textContent.trim());
@@ -1254,8 +1310,8 @@ window.addEventListener("load", function () {
     document.querySelector(".top .note").textContent = tr("fix the new version so that it behaves like the old one");
     if (LANG === "ko") $("start").innerHTML = KO_START;
     if (cmOld.setOption) cmOld.setOption("readOnly", true);
-    document.querySelector("label[for=old]").textContent = tr("old version (fixed)");
-    document.querySelector("label[for=new]").textContent = tr("new version (edit this)");
+    document.querySelector("label[for=old]").innerHTML = esc(tr("old version (fixed)")) + "<span class='lgd'><i style='background:var(--del)'></i>" + esc(tr("lines only in the old version")) + "</span>";
+    document.querySelector("label[for=new]").innerHTML = esc(tr("new version (edit this)")) + "<span class='lgd'><i style='background:var(--add)'></i>" + esc(tr("lines only in the new version")) + "</span>";
     sel.innerHTML = EX.map(function (e, i) { return "<option value='" + i + "'>" + posLabel(i) + ". " + esc(ttitle(EVAL[e.name])) + "</option>"; }).join("");
     sel.addEventListener("change", function () { load(+sel.value); });
     // previous / next task

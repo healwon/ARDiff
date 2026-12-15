@@ -258,17 +258,20 @@ function toInt(v) { return Math.trunc(v) | 0; }
 function run(method, inputs, opts) {
   opts = opts || {};
   var env = {}, types = {}, trace = [], steps = 0, depth = 0, methods = method.methods || {};
+  // with opts.trace: every value a line writes and every condition it decides, as [line, variable or null, value]
+  var notes = [], cur = 0;
+  function note(name, v) { if (opts.trace && cur) notes.push([cur, name, v]); }
   method.params.forEach(function (p) { env[p.name] = p.type === "I" ? (inputs[p.name] | 0) : p.type === "Z" ? !!inputs[p.name] : +inputs[p.name]; types[p.name] = p.type; });
   function conv(v, t) { return t === "I" ? (typeof v === "number" && !Number.isInteger(v) ? toInt(v) : v | 0) : t === "D" ? +v : t === "Z" ? !!v : v; }
   // a call to another method of the class: fresh locals, Java argument and return conversions
   function invoke(callee, args) {
     if (++depth > 200) throw new JavaError("StackOverflowError");
-    var se = env, st = types;
+    var se = env, st = types, sl = cur;
     env = {}; types = {};
     callee.params.forEach(function (p, i) { env[p.name] = conv(args[i], p.type); types[p.name] = p.type; });
     try { callee.stmts.forEach(exec); return undefined; }
     catch (x) { if (x instanceof Ret) return callee.ret === "void" ? undefined : conv(x.v, TYPES[callee.ret]); throw x; }
-    finally { env = se; types = st; depth--; }
+    finally { env = se; types = st; cur = sl; depth--; }
   }
   function arr(name) {
     var a = env[name];
@@ -276,7 +279,7 @@ function run(method, inputs, opts) {
     return a;
   }
   function index(a, i) { if (i < 0 || i >= a.length) throw new JavaError("ArrayIndexOutOfBoundsException"); return i; }
-  function tick(line) { if (++steps > MAX_STEPS) throw new JavaError("timeout"); if (opts.trace && line) trace.push(line); }
+  function tick(line) { if (++steps > MAX_STEPS) throw new JavaError("timeout"); if (line) cur = line; if (opts.trace && line) trace.push(line); }
   function typeOf(e) {
     switch (e[0]) {
       case "num": return numLit(e[1]).isInt ? "I" : "D";
@@ -363,6 +366,7 @@ function run(method, inputs, opts) {
     var t = types[name];
     if (t[0] === "A") { env[name] = v; return; }
     env[name] = t === "I" ? (vt === "D" ? toInt(v) : v | 0) : t === "D" ? +v : !!v;
+    note(name, env[name]);
   }
   function exec(s) {
     switch (s.k) {
@@ -371,15 +375,15 @@ function run(method, inputs, opts) {
       case "astore":
         tick(s.l0);
         var sa = arr(s.name), si = ev(s.idx), sv = ev(s.e);
-        sa[index(sa, si)] = conv(sv, (types[s.name] || "AI").slice(1)); return;
+        sa[index(sa, si)] = conv(sv, (types[s.name] || "AI").slice(1)); note(s.name + "[" + si + "]", sa[si]); return;
       case "assign": tick(s.l0); assign(s.name, ev(s.e), typeOf(s.e)); return;
       case "expr": tick(s.l0); ev(s.e); return;
-      case "if": tick(s.l0); if (ev(s.cond)) exec(s.then); else if (s.els) exec(s.els); return;
+      case "if": tick(s.l0); var ic = !!ev(s.cond); note(null, ic); if (ic) exec(s.then); else if (s.els) exec(s.els); return;
       case "loop":
         if (s.init) { tick(s.l0); exec(s.init); }
         var first = true;
         for (;;) {
-          if (!(s.isDo && first)) { tick(s.l0); if (!ev(s.cond)) break; }
+          if (!(s.isDo && first)) { tick(s.l0); var lc = !!ev(s.cond); note(null, lc); if (!lc) break; }
           first = false;
           try { exec(s.body); } catch (x) { if (x instanceof Brk) break; if (!(x instanceof Cont)) throw x; }
           if (s.upd) { tick(s.l0); exec(s.upd); }
@@ -397,7 +401,7 @@ function run(method, inputs, opts) {
     else if (x instanceof JavaError) out = {value: x.name, error: true};
     else throw x;
   }
-  out.trace = trace; out.steps = steps;
+  out.trace = trace; out.steps = steps; out.notes = notes;
   return out;
 }
 
