@@ -117,7 +117,7 @@ body.evalpage #bar .slb,body.evalpage #lg span:nth-child(-n+3),body.evalpage #lg
 body.rawmode #chips,body.rawmode #ins,body.rawmode #svw,body.rawmode #bar,body.rawmode #lg,body.rawmode .lite .rawb{display:none}
 .rawtests,.lite pre.raw{font-variant-ligatures:none}
 body.rawmode .rawtests{display:block}body.rawmode .lite pre.raw{max-height:70vh}
-.ln-del{background:var(--del)}.ln-add{background:var(--add)}
+.ln-del,.ln-add{background:var(--chg)}
 /* evaluation tasks (eval.html) */
 .timeup{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
 .timeup .box{max-width:420px;padding:24px 28px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--fg);font-size:15px;line-height:1.6;text-align:center}
@@ -148,6 +148,10 @@ body.evalpage.rawmode #rawtests,body.evalpage .top .note,body.evalpage .top .mod
 .task .tsize{margin-top:4px;font-size:12px}
 .lg .k{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px}
 /* variables keep one color each: in the values written next to the executed lines and in the arrows that show where a value comes from */
+/* a changed line, in the editors and in the side-by-side code: light sky blue */
+:root{--chg:#dcf1fc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--chg:#12303f}}
+:root[data-theme="dark"]{--chg:#12303f}
 :root{--v0:#1f6fc4;--v1:#a85c08;--v2:#0f7c86;--v3:#a8388f;--v4:#6a6f10;--v5:#8a5a3c}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--v0:#7fb2f0;--v1:#e0a050;--v2:#4fc0c9;--v3:#e08ad0;--v4:#c2c660;--v5:#d0a184}}
 :root[data-theme="dark"]{--v0:#7fb2f0;--v1:#e0a050;--v2:#4fc0c9;--v3:#e08ad0;--v4:#c2c660;--v5:#d0a184}
@@ -156,10 +160,21 @@ svg.ov .dep.vc0{stroke:var(--v0)}svg.ov .dep.vc1{stroke:var(--v1)}svg.ov .dep.vc
 svg.ov .deph.vc0{fill:var(--v0)}svg.ov .deph.vc1{fill:var(--v1)}svg.ov .deph.vc2{fill:var(--v2)}svg.ov .deph.vc3{fill:var(--v3)}svg.ov .deph.vc4{fill:var(--v4)}svg.ov .deph.vc5{fill:var(--v5)}
 svg.ov .dep{stroke-width:1.5}
 .svw .val .an,.lg .an{font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--muted)}.svw .val .an b,.lg .an b{font-weight:600}
-/* task page: the side-by-side code shows the execution; a changed line carries only a thin bar (the editors show the diff) */
-body.evalpage .svw td.L.chg,body.evalpage .svw td.R.chg{background:none;box-shadow:inset 2px 0 0 var(--unk)}
-body.evalpage .svw span.del,body.evalpage .svw span.add{color:inherit;font-weight:inherit}
-body:not(.evalpage) .lg .evonly{display:none}
+/* the side-by-side code shows the execution; a changed line has a light sky-blue background and a - (old) or + (new) before it (the editors show the changes) */
+.svw td.g .sg{display:block;padding-left:5px;font-weight:700;user-select:none}.svw td.g .sgm,.lg .sgm,.dmk.sgm{color:var(--neq)}.svw td.g .sgp,.lg .sgp,.dmk.sgp{color:var(--eq)}
+.CodeMirror .dm{width:13px}.dmk{font-family:var(--mono);font-weight:700;text-align:center;line-height:inherit}
+.svw td.fl:not(.sel){background:none}
+.svw td.L.chg,.svw td.R.chg{background:var(--chg)}
+.svw span.del,.svw span.add{color:inherit;font-weight:inherit}
+/* the playground presents a pair like the task page: the plain diff in the editors, and below the code only what the task page explains */
+.svw td.dv{box-shadow:none}
+#bar .slb,#lg span:nth-child(-n+3),#lg span:nth-child(5){display:none}
+/* old and new side by side: the task on top, the two editors next to each other, everything else below at full width */
+.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:12px 16px;align-content:start}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.left,.right{display:contents}
+.right>*{grid-column:1/-1;order:4}.right>#task{order:1}
+.left>.ed{order:2;align-content:start}.left>.note{order:3;grid-column:1/-1;margin:0}
 .insmore{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:none;padding:3px 0 0;cursor:pointer;text-decoration:underline;display:block}
 .ed label .lgd{font-weight:400;letter-spacing:0;margin-left:10px}.ed label .lgd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--rule)}
 </style>
@@ -206,9 +221,8 @@ body:not(.evalpage) .lg .evonly{display:none}
       by showing visually which change in the code causes the difference, and on which inputs and along which execution path it shows up.</p>
     <ul>
       <li><b>Inputs</b>: example inputs with the results of old and new; the ones where they differ are highlighted.
-        Click one to see, in the side-by-side code, which lines each version runs, and in which order.
-        Next to each line that ran is the value it wrote (or whether its condition held).</li>
-      <li>Clicking a line during a run shows where its values come from, with one color per variable.</li>
+        Click one to see, in the side-by-side code, which lines each version runs, and in which order.</li>
+      <li>Clicking a line during a run shows where its values come from: the lines that wrote them, with the values, in one color per variable.</li>
     </ul>
     <p>Tasks without the visualization show only the line diff marked in the code, plus the checklist.</p>
   </details>
@@ -236,8 +250,9 @@ body:not(.evalpage) .lg .evonly{display:none}
       <span><i class="k" style="box-shadow:inset 3px 0 0 var(--cmp);background:var(--cmpsoft)"></i>matters only together with other changes</span>
       <span><i class="k" style="border-top:2px solid var(--flow);height:0;width:16px;border-radius:0"></i>execution of the selected input</span>
       <span><i class="k" style="box-shadow:inset 3px 0 0 var(--neq)"></i>runs diverge</span>
-      <span class="evonly"><i class="k" style="box-shadow:inset 2px 0 0 var(--unk);border-radius:0"></i>changed line</span>
-      <span><i class="k an" style="width:auto;height:auto;margin-right:5px;font-style:normal"><b>x</b> = 1</i>value after the line ran</span></div>
+      <span><i class="k sgm" style="width:auto;height:auto;font-style:normal;font-weight:700">−</i>line only in old</span>
+      <span><i class="k sgp" style="width:auto;height:auto;font-style:normal;font-weight:700">+</i>line only in new</span>
+      <span><i class="k an" style="width:auto;height:auto;margin-right:5px;font-style:normal"><b>x</b> = 1</i>value written by a line (click a line)</span></div>
   </div>
 </div>
 
@@ -273,7 +288,7 @@ var KO = {
   "inputs": "입력", "misses the spec": "spec과 다름", "as the spec": "spec과 같음", "differ": "다름", "same": "같음",
   "show only lines that affect the result": "반환값에 영향 주는 줄만 보기", "dim the lines that do not affect the returned value": "반환값에 영향을 주지 않는 줄을 흐리게 표시",
   "no difference": "차이 없음", "difference": "차이 있음", "not decided yet": "알 수 없음", "refine L{0}": "L{0} 구체화",
-  "click a line to see where its values come from": "줄을 누르면 그 값이 어디서 왔는지 보여요", "changed line": "바뀐 줄", "value after the line ran": "그 줄을 실행한 뒤의 값",
+  "click a line to see where its values come from": "줄을 누르면 그 값이 어디서 왔는지 보여요", "line only in old": "old에만 있는 줄", "line only in new": "new에만 있는 줄", "value written by a line (click a line)": "그 줄이 쓴 값 (줄을 누르면 표시)",
   "hide the inputs with the same result": "결과가 같은 입력 숨기기", "show the inputs with the same result ({0})": "결과가 같은 입력 보기 ({0}개)",
   "lines only in the old version": "기존 버전에만 있는 줄", "lines only in the new version": "새 버전에만 있는 줄", "no code changes": "바뀐 코드 없음", "(none)": "(없음)",
   "running…": "실행 중…", "loading z3…": "z3 불러오는 중…", "unavailable: {0}": "사용할 수 없음: {0}",
@@ -347,9 +362,8 @@ var KO_START = '<h2>Regression Repair Tasks</h2>' +
   '<p><b>목적:</b> 두 코드가 다르다는 것만으로는 어디를 고쳐야 할지 알 수 없습니다. ' +
   '이 실험에서 제시하는 시각화는 코드의 어느 변경이 차이를 만드는지, 그 차이가 어떤 입력에서 어떤 실행 경로로 나타나는지 시각적으로 제시함으로써 수정을 돕는 것을 목표로 합니다.</p><ul>' +
   '<li><b>입력</b>: 예시 입력과 old·new의 결과입니다. 결과가 다른 입력은 강조됩니다. ' +
-  '하나를 누르면 나란히 놓인 코드에서 각 버전이 어떤 줄을 어떤 순서로 실행하는지 보여 줍니다. ' +
-  '실행된 줄 옆에는 그 줄이 쓴 값(조건이면 참/거짓)이 나옵니다.</li>' +
-  '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 변수마다 다른 색으로 보여 줍니다.</li></ul>' +
+  '하나를 누르면 나란히 놓인 코드에서 각 버전이 어떤 줄을 어떤 순서로 실행하는지 보여 줍니다.</li>' +
+  '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 보여 줍니다. 값을 쓴 줄과 그 값이 변수마다 다른 색으로 나옵니다.</li></ul>' +
   '<p>시각화가 없는 과제는 코드에 표시된 line diff와 체크리스트만 나옵니다.</p></details>' +
   '<button type="button" id="startbtn">시작</button>';
 // English text in, the current language out; {0}, {1}, … are filled with the remaining arguments
@@ -381,12 +395,12 @@ function codeKey(o, n) { var h = 0, s = o + "\u0000" + n; for (var i = 0; i < s.
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
 var LABEL = {changes: tr("changes the result"), none: tr("no effect on the result"), undone: tr("changes the result alone, but other changes cancel it out"), together: tr("matters only together with"), isolate: tr("cannot be tried alone")};
-var cmOld, cmNew, res = null, st = {hk: null, run: null, dep: null, slice: !!EVAL}, runs = [], cov = {}, timer = null, curEx = null, marks = [];
+var cmOld, cmNew, res = null, st = {hk: null, run: null, dep: null, slice: true}, runs = [], cov = {}, timer = null, curEx = null, marks = [];
 
 function mk(id) {
   var ta = $(id);
   if (window.CodeMirror) {
-    var cm = CodeMirror.fromTextArea(ta, {mode: "text/x-java", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity});
+    var cm = CodeMirror.fromTextArea(ta, {mode: "text/x-java", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, gutters: ["CodeMirror-linenumbers", "dm"]});
     cm.on("change", schedule);
     return cm;
   }
@@ -553,8 +567,8 @@ function lineDiffMarks() {
   var key = function (l) { return l.replace(/\b(?:oldV|newV)\b/g, "V"); };
   var a = cmOld.getValue().split("\n"), b = cmNew.getValue().split("\n");
   Engine.lcsOps(a.map(key), b.map(key)).forEach(function (o) {
-    if (o[0] === "-") { marks.push([cmOld, o[1], "ln-del"]); cmOld.addLineClass(o[1], "background", "ln-del"); }
-    else if (o[0] === "+") { marks.push([cmNew, o[2], "ln-add"]); cmNew.addLineClass(o[2], "background", "ln-add"); }
+    if (o[0] === "-") { marks.push([cmOld, o[1], "ln-del"]); cmOld.addLineClass(o[1], "background", "ln-del"); gutterSign(cmOld, o[1], true); }
+    else if (o[0] === "+") { marks.push([cmNew, o[2], "ln-add"]); cmNew.addLineClass(o[2], "background", "ln-add"); gutterSign(cmNew, o[2], false); }
   });
 }
 // every tested input with both results, as plain text (raw mode)
@@ -782,8 +796,8 @@ function render(o, n) {
   };
   $("tbl").innerHTML = "<tr><th></th><th></th><th>old</th><th></th><th></th><th>new</th></tr>" + d.rows.map(function (r, row) {
     var l = r[0], rr = r[1];
-    return "<tr data-row='" + row + "'><td class='n'>" + (l === null ? "" : l + 1) + "</td><td class='g'></td><td class='c L" + (l !== null && d.lch[l] ? " chg" : "") + (l === null ? " gap" : "") + "' data-l='" + (l === null ? "" : l + 1) + "'>" + (l === null ? "" : stmt(a[l], d.lch[l], "del")) + "<span class='val'></span></td>" +
-           "<td class='n'>" + (rr === null ? "" : rr + 1) + "</td><td class='g'></td><td class='c R" + (rr !== null && d.rch[rr] ? " chg" : "") + (rr === null ? " gap" : "") + "' data-r='" + (rr === null ? "" : rr + 1) + "'>" + (rr === null ? "" : stmt(b[rr], d.rch[rr], "add")) + "<span class='val'></span></td></tr>";
+    return "<tr data-row='" + row + "'><td class='n'>" + (l === null ? "" : l + 1) + "</td><td class='g'>" + (l !== null && d.lch[l] ? "<span class='sg sgm'>−</span>" : "") + "</td><td class='c L" + (l !== null && d.lch[l] ? " chg" : "") + (l === null ? " gap" : "") + "' data-l='" + (l === null ? "" : l + 1) + "'>" + (l === null ? "" : stmt(a[l], d.lch[l], "del")) + "<span class='val'></span></td>" +
+           "<td class='n'>" + (rr === null ? "" : rr + 1) + "</td><td class='g'>" + (rr !== null && d.rch[rr] ? "<span class='sg sgp'>+</span>" : "") + "</td><td class='c R" + (rr !== null && d.rch[rr] ? " chg" : "") + (rr === null ? " gap" : "") + "' data-r='" + (rr === null ? "" : rr + 1) + "'>" + (rr === null ? "" : stmt(b[rr], d.rch[rr], "add")) + "<span class='val'></span></td></tr>";
   }).join("");
 
   bind();
@@ -837,7 +851,7 @@ function renderIns() {
   if (!runs.length) { $("ins").innerHTML = ""; return; }
   var params = Object.keys(res.inputs[runs[0]]), hasSpec = specValue(res.inputs[runs[0]]) !== undefined;
   var differs = function (i) { var sp = specValue(res.inputs[i]); return sp !== undefined ? res.full[i] !== sp : res.base[i] !== res.full[i]; };
-  var nSame = runs.filter(function (i) { return !differs(i); }).length, fold = !!EVAL && nSame > 0 && nSame < runs.length;
+  var nSame = runs.filter(function (i) { return !differs(i); }).length, fold = nSame > 0 && nSame < runs.length;
   var shown = fold && !st.allIns ? runs.filter(function (i) { return differs(i) || i === st.run; }) : runs;
   $("ins").innerHTML = "<table class='intab'><caption>" + tr("inputs") + "</caption><thead><tr>" +
     params.map(function (p) { return "<th>" + esc(p) + "</th>"; }).join("") + "<th class='res'>old</th>" + (hasSpec ? "<th class='res'>spec</th>" : "") + "<th class='res'>new</th><th></th></tr></thead><tbody>" +
@@ -894,7 +908,9 @@ function vcls(v) { var n = String(v).replace(/\[.*$/, ""); return st.vcol && n i
 
 function cell(side, ln) { return document.querySelector("#tbl td." + side + "[data-" + side.toLowerCase() + "='" + ln + "']"); }
 function clearSvg() { var s = document.querySelector("svg.ov"); while (s.firstChild) s.removeChild(s.firstChild); }
-function clearMarks() { marks.forEach(function (m) { m[0].removeLineClass(m[1], "background", m[2]); }); marks = []; }
+function clearMarks() { marks.forEach(function (m) { m[0].removeLineClass(m[1], "background", m[2]); }); marks = []; [cmOld, cmNew].forEach(function (c) { if (c && c.clearGutter) c.clearGutter("dm"); }); }
+// the - or + before a changed line of an editor, as in the side-by-side code
+function gutterSign(cm, line, minus) { if (!cm.setGutterMarker) return; var e = document.createElement("div"); e.className = "dmk " + (minus ? "sgm" : "sgp"); e.textContent = minus ? "−" : "+"; cm.setGutterMarker(line, "dm", e); }
 
 function paint() {
   if (!res || res.error) return;
@@ -912,12 +928,7 @@ function paint() {
   // raw output: the plain line diff in the two editors (deleted / changed lines in old, added / changed lines in new)
   // task page: the editors carry the plain line diff in both views; the visualization adds only the inputs and the
   // execution of the selected one (no coloring of the changes by their effect)
-  if (rawMode || EVAL) lineDiffMarks();
-  else res.groups.forEach(function (g, k) {
-    if (st.hk !== null && st.hk !== k) return;
-    g.oldLines.forEach(function (l) { marks.push([cmOld, l - 1, "ln-" + g.role]); cmOld.addLineClass(l - 1, "background", "ln-" + g.role); });
-    g.newLines.forEach(function (l) { marks.push([cmNew, l - 1, "ln-" + g.role]); cmNew.addLineClass(l - 1, "background", "ln-" + g.role); });
-  });
+  lineDiffMarks();
   if (st.hk !== null) {
     var g = res.groups[st.hk];
     g.oldLines.forEach(function (l) { var c = cell("L", l); if (c) c.classList.add("sel"); });
@@ -932,14 +943,15 @@ function paint() {
   rn.trace.forEach(function (l) { var c = cell("R", l); if (c) c.classList.add("fl"); });
   document.querySelectorAll("#tbl td.c:not(.fl):not(.gap)").forEach(function (td) { td.classList.add("norun"); });
   st.vcol = varColors();
+  var ann = {L: {}, R: {}};      // the value written next to a line; shown for the clicked line and the lines its values come from
   [["L", ro], ["R", rn]].forEach(function (p) {
     var per = {};      // line -> the last value of each variable it wrote, and the last outcome of its condition
     (p[1].notes || []).forEach(function (x) { var e = per[x[0]] = per[x[0]] || {w: {}, order: [], c: null}; if (x[1] === null) e.c = x[2]; else { if (!(x[1] in e.w)) e.order.push(x[1]); e.w[x[1]] = x[2]; } });
     Object.keys(per).forEach(function (l) {
-      var c = cell(p[0], l), e = per[l]; if (!c) return;
+      var e = per[l];
       var parts = e.order.map(function (v) { return "<b class='" + vcls(v) + "'>" + esc(v) + "</b> = " + esc(fmtVal(e.w[v])); });
       if (e.c !== null) parts.push(String(e.c));
-      c.querySelector(".val").innerHTML = "<span class='an'>" + parts.join(", ") + "</span>";
+      ann[p[0]][l] = "<span class='an'>" + parts.join(", ") + "</span>";
     });
     var last = cell(p[0], p[1].trace[p[1].trace.length - 1]);
     if (last) last.querySelector(".val").textContent = "⇒ " + p[1].value;
@@ -959,7 +971,9 @@ function paint() {
     var dc = cell(st.dep.side, st.dep.line);
     if (dc && dc.classList.contains("fl")) {
       dc.classList.add("depsel");
-      depSources(st.dep.side === "L" ? st.so : st.sn, st.dep.line).forEach(function (d) { var c = cell(st.dep.side, d.line); if (c) c.classList.add("depsrc"); st.deps.push([st.dep.side, d.line, st.dep.line, d.v]); });
+      var showVal = function (c, l) { var v = c && c.querySelector(".val"); if (v && !v.textContent && ann[st.dep.side][l]) v.innerHTML = ann[st.dep.side][l]; };
+      showVal(dc, st.dep.line);
+      depSources(st.dep.side === "L" ? st.so : st.sn, st.dep.line).forEach(function (d) { var c = cell(st.dep.side, d.line); if (c) c.classList.add("depsrc"); showVal(c, d.line); st.deps.push([st.dep.side, d.line, st.dep.line, d.v]); });
     } else st.dep = null;
   }
   var sv = specValue(inp), miss = sv !== undefined ? rn.value !== sv : ro.value !== rn.value;
@@ -1276,7 +1290,7 @@ function applyLang() {
   var note = document.querySelector(".left .note"); if (note) note.textContent = tr(note.textContent.replace(/\s+/g, " ").trim());
   var tn = document.querySelector(".top .note"); if (tn) tn.textContent = tr(tn.textContent.trim());
   var tl = document.querySelector(".top label"); if (tl) tl.textContent = tr(tl.textContent.trim());
-  ["old", "new"].forEach(function (k) { var l = document.querySelector("label[for=" + k + "]"); if (l) l.textContent = tr(l.textContent.trim()); });
+  ["old", "new"].forEach(function (k) { var l = document.querySelector("label[for=" + k + "]"); if (l) l.innerHTML = esc(tr(l.textContent.trim())) + "<span class='lgd'><i style='background:var(--chg)'></i>" + esc(tr("lines only in the " + k + " version")) + "</span>"; });
   document.querySelector(".top .sp").insertAdjacentHTML("afterend", "<span class='mode lang' role='group' aria-label='language'><button type='button' data-lang='en' aria-pressed='" + (LANG === "en") +
     "'>EN</button><button type='button' data-lang='ko' aria-pressed='" + (LANG === "ko") + "'>한국어</button></span>");
   document.querySelectorAll(".top .lang button").forEach(function (b) { b.addEventListener("click", function () {
@@ -1310,8 +1324,8 @@ window.addEventListener("load", function () {
     document.querySelector(".top .note").textContent = tr("fix the new version so that it behaves like the old one");
     if (LANG === "ko") $("start").innerHTML = KO_START;
     if (cmOld.setOption) cmOld.setOption("readOnly", true);
-    document.querySelector("label[for=old]").innerHTML = esc(tr("old version (fixed)")) + "<span class='lgd'><i style='background:var(--del)'></i>" + esc(tr("lines only in the old version")) + "</span>";
-    document.querySelector("label[for=new]").innerHTML = esc(tr("new version (edit this)")) + "<span class='lgd'><i style='background:var(--add)'></i>" + esc(tr("lines only in the new version")) + "</span>";
+    document.querySelector("label[for=old]").innerHTML = esc(tr("old version (fixed)")) + "<span class='lgd'><i style='background:var(--chg)'></i>" + esc(tr("lines only in the old version")) + "</span>";
+    document.querySelector("label[for=new]").innerHTML = esc(tr("new version (edit this)")) + "<span class='lgd'><i style='background:var(--chg)'></i>" + esc(tr("lines only in the new version")) + "</span>";
     sel.innerHTML = EX.map(function (e, i) { return "<option value='" + i + "'>" + posLabel(i) + ". " + esc(ttitle(EVAL[e.name])) + "</option>"; }).join("");
     sel.addEventListener("change", function () { load(+sel.value); });
     // previous / next task
