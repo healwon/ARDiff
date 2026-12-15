@@ -172,7 +172,12 @@ svg.ov .dep{stroke-width:1.5}
 .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:12px 16px;align-content:start}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
 .left,.right{display:contents}
-.right>*{grid-column:1/-1;order:4}.right>#task{order:1}
+.right>*{grid-column:1/-1;order:4}
+/* the ARDiff-lite verdict and the inputs share one row */
+.lite{position:relative;margin-top:20px}.lite::before{content:attr(data-h);position:absolute;left:0;bottom:calc(100% + 4px);font-family:var(--sans);font-size:11px;line-height:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.intab caption{line-height:16px;padding-bottom:4px}
+.right>#lite{grid-column:1;align-self:start}.right>#ins{grid-column:2;align-self:start}.right>#lite[hidden]+#ins{grid-column:1/-1}
+@media(max-width:980px){.right>#lite,.right>#ins{grid-column:1/-1}}.right>#task{order:1}
 .left>.ed{order:2;align-content:start}.left>.note{order:3;grid-column:1/-1;margin:0}
 .insmore{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:none;padding:3px 0 0;cursor:pointer;text-decoration:underline;display:block}
 .ed label .lgd{font-weight:400;letter-spacing:0;margin-left:10px}.ed label .lgd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--rule)}
@@ -221,7 +226,7 @@ svg.ov .dep{stroke-width:1.5}
     <ul>
       <li><b>Inputs</b>: example inputs with the results of old and new; the ones where they differ are highlighted.
         Click one to see, in the side-by-side code, which lines each version runs, and in which order.</li>
-      <li>Clicking a line during a run shows where its values come from: the lines that wrote them, with the values, in one color per variable.</li>
+      <li>Clicking a line during a run shows where its values come from: the lines that wrote them, with the values, in one color per variable. Clicking a variable's name shows every value it was given, in both versions, and how each condition on the way came out.</li>
     </ul>
     <p>Tasks without the visualization show only the line diff marked in the code, plus the checklist.</p>
   </details>
@@ -284,10 +289,10 @@ var KO = {
   "matters only together with": "다음 변경과 함께일 때만 의미 있음", "cannot be tried alone": "따로 시험할 수 없음",
   "matters only together with other changes": "다른 변경과 함께일 때만 의미 있음", "execution of the selected input": "선택한 입력의 실행 흐름", "runs diverge": "실행이 갈라지는 곳",
   "old and new differ": "old와 new가 다름", "old and new give the same results": "old와 new가 같은 결과", " (time limit)": " (시간 제한)",
-  "inputs": "입력", "misses the spec": "spec과 다름", "as the spec": "spec과 같음", "differ": "다름", "same": "같음",
+  "inputs": "입력", "Equivalence checking results": "동치 검사(equivalence checking) 결과", "misses the spec": "spec과 다름", "as the spec": "spec과 같음", "differ": "다름", "same": "같음",
   "show only lines that affect the result": "반환값에 영향 주는 줄만 보기", "dim the lines that do not affect the returned value": "반환값에 영향을 주지 않는 줄을 흐리게 표시",
   "no difference": "차이 없음", "difference": "차이 있음", "not decided yet": "알 수 없음", "refine L{0}": "L{0} 구체화",
-  "click a line to see where its values come from": "줄을 누르면 그 값이 어디서 왔는지 보여요", "line only in old": "old에만 있는 줄", "line only in new": "new에만 있는 줄", "value written by a line (click a line)": "그 줄이 쓴 값 (줄을 누르면 표시)",
+  "click a line to see where its values come from, or a variable to see all its values": "줄을 누르면 그 값이 어디서 왔는지, 변수를 누르면 그 변수의 값이 모두 보여요", "line only in old": "old에만 있는 줄", "line only in new": "new에만 있는 줄", "value written by a line (click a line)": "그 줄이 쓴 값 (줄을 누르면 표시)",
   "hide the inputs with the same result": "결과가 같은 입력 숨기기", "show the inputs with the same result ({0})": "결과가 같은 입력 보기 ({0}개)",
   "lines only in the old version": "기존 버전에만 있는 줄", "lines only in the new version": "새 버전에만 있는 줄", "no code changes": "바뀐 코드 없음", "(none)": "(없음)",
   "running…": "실행 중…", "loading z3…": "z3 불러오는 중…", "unavailable: {0}": "사용할 수 없음: {0}",
@@ -362,7 +367,7 @@ var KO_START = '<h2>Regression Repair Tasks</h2>' +
   '이 실험에서 제시하는 시각화는 코드의 어느 변경이 차이를 만드는지, 그 차이가 어떤 입력에서 어떤 실행 경로로 나타나는지 시각적으로 제시함으로써 수정을 돕는 것을 목표로 합니다.</p><ul>' +
   '<li><b>입력</b>: 예시 입력과 old·new의 결과입니다. 결과가 다른 입력은 강조됩니다. ' +
   '하나를 누르면 나란히 놓인 코드에서 각 버전이 어떤 줄을 어떤 순서로 실행하는지 보여 줍니다.</li>' +
-  '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 보여 줍니다. 값을 쓴 줄과 그 값이 변수마다 다른 색으로 나옵니다.</li></ul>' +
+  '<li>실행을 보는 중에 줄을 누르면 그 값이 어디서 왔는지 보여 줍니다. 값을 쓴 줄과 그 값이 변수마다 다른 색으로 나옵니다. 변수 이름을 누르면 두 버전에서 그 변수에 들어간 값이 모두 나오고, 지나간 조건문의 결과(true/false)도 함께 나옵니다.</li></ul>' +
   '<p>시각화가 없는 과제는 코드에 표시된 line diff와 체크리스트만 나옵니다.</p></details>' +
   '<button type="button" id="startbtn">시작</button>';
 // English text in, the current language out; {0}, {1}, … are filled with the remaining arguments
@@ -413,7 +418,7 @@ function update() {
   var o = cmOld.getValue(), n = cmNew.getValue();
   if (!o.trim() && !n.trim()) { res = null; emptyState(); return; }
   res = Engine.analyze(o, n, {ranges: taskRanges()});
-  st.hk = null; st.run = null; st.dep = null; lite.sel = null;
+  st.hk = null; st.run = null; st.dep = null; st.vsel = null; lite.sel = null;
   render(o, n);
   runLite(o, n);
   if (EVAL && curEx !== null) {
@@ -877,9 +882,14 @@ function bind() {
   });
   document.querySelectorAll("#tbl td.c").forEach(function (td) {
     if (td.dataset.bound) return; td.dataset.bound = "1";
-    td.addEventListener("click", function () {
-      if (st.run === null || !td.classList.contains("fl")) return;
+    td.addEventListener("click", function (ev) {
+      if (st.run === null) return;
+      // a click on a variable's name shows every value it was given in this run; a click elsewhere on a line, where its values come from
+      var w = wordAt(ev);
+      if (w && st.vnames && st.vnames[w]) { st.vsel = st.vsel === w ? null : w; st.dep = null; paint(); return; }
+      if (!td.classList.contains("fl")) return;
       var side = td.classList.contains("L") ? "L" : "R", line = +td.dataset[side.toLowerCase()];
+      st.vsel = null;
       st.dep = st.dep && st.dep.side === side && st.dep.line === line ? null : {side: side, line: line}; paint();
     });
   });
@@ -892,6 +902,18 @@ function bind() {
 
 function select(i) { st.run = i; paint(); }
 // a value as shown next to a line: integers as they are, other numbers shortened
+// the identifier under a click, or null
+function wordAt(ev) {
+  var node = null, off = 0;
+  if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(ev.clientX, ev.clientY); if (cp) { node = cp.offsetNode; off = cp.offset; } }
+  else if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(ev.clientX, ev.clientY); if (cr) { node = cr.startContainer; off = cr.startOffset; } }
+  if (!node || node.nodeType !== 3) return null;
+  var t = node.nodeValue, a = off, b = off, id = /[A-Za-z0-9_$]/;
+  while (a > 0 && id.test(t[a - 1])) a--;
+  while (b < t.length && id.test(t[b])) b++;
+  var w = t.slice(a, b);
+  return /^[A-Za-z_$]/.test(w) ? w : null;
+}
 function fmtVal(v) { return typeof v === "number" && !Number.isInteger(v) ? String(+v.toPrecision(6)) : String(v); }
 // one color per variable, the same in old and new: parameters first, then the other variables by name
 function varColors() {
@@ -941,11 +963,14 @@ function paint() {
   document.querySelectorAll("#tbl td.c:not(.fl):not(.gap)").forEach(function (td) { td.classList.add("norun"); });
   st.vcol = varColors();
   var ann = {L: {}, R: {}};      // the value written next to a line; shown for the clicked line and the lines its values come from
+  var pers = {L: {}, R: {}}; st.vnames = {};
   [["L", ro], ["R", rn]].forEach(function (p) {
     var per = {};      // line -> the last value of each variable it wrote, and the last outcome of its condition
     (p[1].notes || []).forEach(function (x) { var e = per[x[0]] = per[x[0]] || {w: {}, order: [], c: null}; if (x[1] === null) e.c = x[2]; else { if (!(x[1] in e.w)) e.order.push(x[1]); e.w[x[1]] = x[2]; } });
+    pers[p[0]] = per;
     Object.keys(per).forEach(function (l) {
       var e = per[l];
+      e.order.forEach(function (v) { st.vnames[v.replace(/\[.*$/, "")] = 1; });
       var parts = e.order.map(function (v) { return "<b class='" + vcls(v) + "'>" + esc(v) + "</b> = " + esc(fmtVal(e.w[v])); });
       if (e.c !== null) parts.push(String(e.c));
       ann[p[0]][l] = "<span class='an'>" + parts.join(", ") + "</span>";
@@ -964,6 +989,16 @@ function paint() {
     var sl = resultSlice(p[1]);
     document.querySelectorAll("#tbl td.c." + p[0] + ".fl").forEach(function (td) { if (!sl.lines[+td.dataset[p[0].toLowerCase()]]) td.classList.add("noslice"); });
   });
+  if (st.vsel && !st.vnames[st.vsel]) st.vsel = null;
+  // a clicked variable: every value it was given, in both versions, and the outcome of the conditions the run passed
+  if (st.vsel) ["L", "R"].forEach(function (side) {
+    Object.keys(pers[side]).forEach(function (l) {
+      var e = pers[side][l], c = cell(side, +l), v = c && c.querySelector(".val"); if (!v || v.textContent) return;
+      var parts = e.order.filter(function (n) { return n.replace(/\[.*$/, "") === st.vsel; }).map(function (n) { return "<b class='" + vcls(n) + "'>" + esc(n) + "</b> = " + esc(fmtVal(e.w[n])); });
+      if (e.c !== null) parts.push(String(e.c));      // and how each condition on the way came out
+      if (parts.length) v.innerHTML = "<span class='an'>" + parts.join(", ") + "</span>";
+    });
+  });
   if (st.dep) {
     var dc = cell(st.dep.side, st.dep.line);
     if (dc && dc.classList.contains("fl")) {
@@ -978,7 +1013,7 @@ function paint() {
     (sv !== undefined ? (miss ? " &nbsp; <span style='color:var(--neq)'>" + tr("misses the spec") + "</span>" : " &nbsp; <span class='muted'>" + tr("as the spec") + "</span>") :
      ro.value !== rn.value ? " &nbsp; <span style='color:var(--neq)'>" + tr("differ") + "</span>" : " &nbsp; <span class='muted'>" + tr("same") + "</span>") +
     "<button type='button' class='slb' aria-pressed='" + st.slice + "' title='" + tr("dim the lines that do not affect the returned value") + "'>" + tr("show only lines that affect the result") + "</button>" +
-    " &nbsp; <span class='muted'>" + tr("click a line to see where its values come from") + "</span>";
+    " &nbsp; <span class='muted'>" + tr("click a line to see where its values come from, or a variable to see all its values") + "</span>";
   bar.querySelector(".slb").addEventListener("click", function () { st.slice = !st.slice; paint(); });
   draw();
 }
@@ -1283,6 +1318,7 @@ function load(i) {
 // the static texts of the page in the current language, and the English / 한국어 switch
 function applyLang() {
   document.documentElement.lang = LANG;
+  $("lite").setAttribute("data-h", tr("Equivalence checking results"));
   var lg = $("lg"); if (lg) lg.querySelectorAll("span").forEach(function (sp) { var i = sp.querySelector("i"); var txt = sp.textContent.slice(i ? sp.textContent.indexOf(i.textContent) + i.textContent.length : 0).trim(); sp.innerHTML = ""; if (i) sp.appendChild(i); sp.appendChild(document.createTextNode(tr(txt))); });
   var note = document.querySelector(".left .note"); if (note) note.textContent = tr(note.textContent.replace(/\s+/g, " ").trim());
   var tn = document.querySelector(".top .note"); if (tn) tn.textContent = tr(tn.textContent.trim());
