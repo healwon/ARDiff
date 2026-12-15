@@ -70,8 +70,8 @@ select:focus-visible,button:focus-visible,.ev:focus-visible,.hk:focus-visible{ou
 .svw table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px}
 .svw th{font-family:var(--sans);font-size:11.5px;color:var(--muted);font-weight:500;text-align:left;padding:4px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel);z-index:1}
 .svw td{padding:0 6px;line-height:26px;vertical-align:top}.svw td.n{color:var(--muted);text-align:right;width:1%;user-select:none}
-.svw td.g{width:40px;min-width:40px;padding:0}.svw td.c{white-space:pre;width:49%}.svw td.R{border-left:1px solid var(--rule)}
-.svw td.gap{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--rule) 5px 6px)}
+.svw td.g{width:18px;min-width:18px;padding:0}.svw td.c{white-space:pre;width:49%}.svw tr>:nth-child(4){border-left:1px solid var(--rule)}
+.svw td.gap{background:var(--nofsoft)}
 .svw td.L.chg{background:var(--del)}.svw td.R.chg{background:var(--add)}
 .svw span.del{color:var(--neq);font-weight:600}.svw span.add{color:var(--eq);font-weight:600}
 .svw td.fl{background:var(--flowsoft)}.svw td.norun{opacity:.4}.svw td.dv{box-shadow:inset 3px 0 0 var(--neq)}
@@ -161,8 +161,7 @@ svg.ov .deph.vc0{fill:var(--v0)}svg.ov .deph.vc1{fill:var(--v1)}svg.ov .deph.vc2
 svg.ov .dep{stroke-width:1.5}
 .svw .val .an,.lg .an{font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--muted)}.svw .val .an b,.lg .an b{font-weight:600}
 /* the side-by-side code shows the execution; a changed line has a light sky-blue background and a - (old) or + (new) before it (the editors show the changes) */
-.svw td.g .sg{display:block;padding-left:5px;font-weight:700;user-select:none}.svw td.g .sgm,.lg .sgm,.dmk.sgm{color:var(--neq)}.svw td.g .sgp,.lg .sgp,.dmk.sgp{color:var(--eq)}
-.CodeMirror .dm{width:13px}.dmk{font-family:var(--mono);font-weight:700;text-align:center;line-height:inherit}
+.svw td.g .sg{display:block;padding-left:5px;font-weight:700;user-select:none}.svw td.g .sgm,.lg .sgm{color:var(--neq)}.svw td.g .sgp,.lg .sgp{color:var(--eq)}
 .svw td.fl:not(.sel){background:none}
 .svw td.L.chg,.svw td.R.chg{background:var(--chg)}
 .svw span.del,.svw span.add{color:inherit;font-weight:inherit}
@@ -400,7 +399,7 @@ var cmOld, cmNew, res = null, st = {hk: null, run: null, dep: null, slice: true}
 function mk(id) {
   var ta = $(id);
   if (window.CodeMirror) {
-    var cm = CodeMirror.fromTextArea(ta, {mode: "text/x-java", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, gutters: ["CodeMirror-linenumbers", "dm"]});
+    var cm = CodeMirror.fromTextArea(ta, {mode: "text/x-java", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity});
     cm.on("change", schedule);
     return cm;
   }
@@ -567,8 +566,8 @@ function lineDiffMarks() {
   var key = function (l) { return l.replace(/\b(?:oldV|newV)\b/g, "V"); };
   var a = cmOld.getValue().split("\n"), b = cmNew.getValue().split("\n");
   Engine.lcsOps(a.map(key), b.map(key)).forEach(function (o) {
-    if (o[0] === "-") { marks.push([cmOld, o[1], "ln-del"]); cmOld.addLineClass(o[1], "background", "ln-del"); gutterSign(cmOld, o[1], true); }
-    else if (o[0] === "+") { marks.push([cmNew, o[2], "ln-add"]); cmNew.addLineClass(o[2], "background", "ln-add"); gutterSign(cmNew, o[2], false); }
+    if (o[0] === "-") { marks.push([cmOld, o[1], "ln-del"]); cmOld.addLineClass(o[1], "background", "ln-del"); }
+    else if (o[0] === "+") { marks.push([cmNew, o[2], "ln-add"]); cmNew.addLineClass(o[2], "background", "ln-add"); }
   });
 }
 // every tested input with both results, as plain text (raw mode)
@@ -908,9 +907,7 @@ function vcls(v) { var n = String(v).replace(/\[.*$/, ""); return st.vcol && n i
 
 function cell(side, ln) { return document.querySelector("#tbl td." + side + "[data-" + side.toLowerCase() + "='" + ln + "']"); }
 function clearSvg() { var s = document.querySelector("svg.ov"); while (s.firstChild) s.removeChild(s.firstChild); }
-function clearMarks() { marks.forEach(function (m) { m[0].removeLineClass(m[1], "background", m[2]); }); marks = []; [cmOld, cmNew].forEach(function (c) { if (c && c.clearGutter) c.clearGutter("dm"); }); }
-// the - or + before a changed line of an editor, as in the side-by-side code
-function gutterSign(cm, line, minus) { if (!cm.setGutterMarker) return; var e = document.createElement("div"); e.className = "dmk " + (minus ? "sgm" : "sgp"); e.textContent = minus ? "−" : "+"; cm.setGutterMarker(line, "dm", e); }
+function clearMarks() { marks.forEach(function (m) { m[0].removeLineClass(m[1], "background", m[2]); }); marks = []; }
 
 function paint() {
   if (!res || res.error) return;
